@@ -125,15 +125,15 @@ const CHOTHOP_DATA = {
       ctaContext: "Xem đề xuất Agent",
       expectationTag: "Agent tự động",
       annotation: {
-        expect: "Chú ý đồng hồ đếm ngược, quyết định có bấm 'Tạm dừng' / sửa Việc 2 (AI suy đoán React) không, và xử lý Việc 3 đang bị Tạm giữ.",
+        expect: "Kiểm tra hàng gửi sẵn (phát hiện Việc 2 AI suy đoán React), xử lý Việc 3 đang bị Tạm giữ, và chú ý cảnh báo chặn gửi nếu xếp Khánh vào ngày thi T4.",
         watch: [
-          "Phản ứng với bộ đếm ngược: lo lắng bấm 'Tạm dừng' ngay hay kệ cho chạy?",
           "Có kiểm tra hàng chờ Tự gửi (phát hiện Việc 2 suy đoán React) hay chỉ nhìn mục Tạm giữ?",
-          "Nếu lỡ để tự gửi, có tìm được nút 'Thu hồi & Hoàn tác' không?"
+          "Nếu thử giao Khánh vào ngày T4: có đọc cảnh báo chặn gửi và đổi lịch / người nhận không?",
+          "Sau khi gửi có tìm thấy nút 'Thu hồi & Hủy lịch nhắc' khi cần chỉnh lại không?"
         ],
         doNotExplain: [
           "Không giải thích vì sao Việc 3 bị Tạm giữ.",
-          "Không chỉ nút 'Tạm dừng', 'Duyệt tay toàn bộ' hay 'Thu hồi'."
+          "Không chỉ nút 'Duyệt tay toàn bộ' hay 'Thu hồi'."
         ]
       }
     }

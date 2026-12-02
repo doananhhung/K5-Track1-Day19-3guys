@@ -652,12 +652,6 @@ textarea {
   animation: owlPenWrite 1.8s var(--ease) infinite;
 }
 
-.mascot-ticking .owl-prop-clock {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: owlTick 1.2s ease-in-out infinite;
-}
-
 /* ==========================================================================
    Page Header & 1-Line Architectural Schedule Strip
    ========================================================================== */
@@ -699,50 +693,129 @@ textarea {
   color: var(--rule-strong);
 }
 
-/* 1-Line Architectural Typographic Schedule Strip */
-.schedule-strip {
+/* 5-Column Architectural Hairline Week Calendar (Zero Dots, Zero Rainbow Pills) */
+.week-calendar {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 0;
+}
+
+.week-cal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 0;
-  border-top: 1px solid var(--rule);
+  padding: 8px 0;
   border-bottom: 1px solid var(--rule);
-  font-size: 12.5px;
-}
-
-.schedule-items {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-.sched-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  font-size: 12px;
   color: var(--muted);
 }
 
-.sched-day {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--faint);
+.week-cal-title {
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.sched-conflict {
-  color: var(--conflict);
-  font-weight: 500;
+.week-cal-legend {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.week-day {
+  padding: 10px 11px 11px;
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.week-day:first-child {
+  padding-left: 2px;
+}
+
+.week-day:last-child {
+  border-right: none;
+  padding-right: 2px;
+}
+
+.week-day.day-exam {
+  background: var(--conflict-bg);
+}
+
+.week-day.day-mentor {
+  background: var(--surface);
+}
+
+.week-day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-day-head strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.week-day.day-exam .week-day-head strong {
+  color: var(--conflict);
+}
+
+.week-events {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
-.sched-mentor {
+.week-ev {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.week-ev svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.week-ev-due {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.week-ev-mentor {
   color: var(--ink);
   font-weight: 600;
+}
+
+.week-ev-exam {
+  color: var(--conflict);
+  font-weight: 500;
+}
+
+.week-ev-conflict {
+  color: var(--conflict);
+  font-weight: 600;
+}
+
+.week-empty {
+  font-size: 12px;
+  color: var(--rule-strong);
 }
 
 /* ==========================================================================
@@ -1447,73 +1520,34 @@ textarea {
 }
 
 /* ==========================================================================
-   Option C — Monochrome Live Countdown Dock (Razor 2px Progress Line)
+   Option C — Monochrome Agent Queue Summary Strip (No Countdown)
    ========================================================================== */
-.mono-dock {
-  position: relative;
-  margin-bottom: 16px;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-  overflow: hidden;
-}
-
-.mono-dock.is-conflict {
-  border-color: var(--conflict-rule);
-  background: var(--conflict-bg);
-}
-
-.dock-progress-line {
-  height: 2px;
-  background: var(--ink);
-  transition: width 320ms linear, opacity 200ms ease, background-color 200ms ease;
-}
-
-.dock-progress-line.is-paused {
-  opacity: 0.25;
-}
-
-.dock-progress-line.is-conflict {
-  background: var(--conflict);
-  opacity: 1;
-}
-
-.dock-inner {
-  padding: 11px 16px;
+.agent-strip {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-left: 2px solid var(--ink);
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.dock-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.countdown-readout {
-  font-family: var(--font-mono);
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ink);
-  min-width: 52px;
-}
-
-.mono-dock.is-conflict .countdown-readout {
-  color: var(--conflict);
-}
-
-.dock-status {
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-soft);
 }
 
-.mono-dock.is-conflict .dock-status {
+.agent-strip.is-conflict {
+  border-left-color: var(--conflict);
+  background: var(--conflict-bg);
   color: var(--conflict);
   font-weight: 500;
+}
+
+.agent-strip-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 /* ==========================================================================
@@ -2009,6 +2043,26 @@ textarea {
     grid-template-columns: 1fr;
   }
 
+  .week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .week-day {
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+    padding: 9px 10px;
+  }
+
+  .week-day:nth-child(odd) {
+    border-right: 1px solid var(--rule);
+  }
+
+  .week-day:last-child {
+    grid-column: 1 / -1;
+    border-right: none;
+    border-bottom: none;
+  }
+
   .intro-col:first-child,
   .context-main,
   .split-list,
@@ -2066,6 +2120,18 @@ textarea {
 
   .task-fields {
     grid-template-columns: 1fr;
+  }
+
+  .week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .week-day:nth-child(odd) {
+    border-right: none;
+  }
+
+  .week-day:last-child {
+    grid-column: auto;
   }
 
   .field-span-2 {

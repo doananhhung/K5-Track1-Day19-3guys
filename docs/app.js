@@ -1,8 +1,6 @@
-/* ChốtHọp — Interactive 3-Option Prototype Controller (v7 Editorial Split Plane) */
+/* ChốtHọp — Interactive 3-Option Prototype Controller (v8 Editorial Split Plane) */
 (function () {
   "use strict";
-
-  const AUTO_DISPATCH_SECONDS = 45;
 
   const state = {
     view: "intro", // intro | option | compare
@@ -27,8 +25,6 @@
     }
   };
 
-  let countdownInterval = null;
-
   /* =========================================================================
      Crisp Monochrome SVG Icons (1.6px Stroke — Zero Rainbow Pills / Dots)
      ========================================================================= */
@@ -44,7 +40,8 @@
     clock: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.2V8.2L10.1 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     quote: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5H13M3 8H10.5M3 11.5H8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
     mail: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.6 4.4L8 8.6L13.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    chat: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3.5H13A1 1 0 0 1 14 4.5V10.5A1 1 0 0 1 13 11.5H6.8L3.5 13.8V11.5H3A1 1 0 0 1 2 10.5V4.5A1 1 0 0 1 3 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`
+    chat: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3.5H13A1 1 0 0 1 14 4.5V10.5A1 1 0 0 1 13 11.5H6.8L3.5 13.8V11.5H3A1 1 0 0 1 2 10.5V4.5A1 1 0 0 1 3 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
+    send: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.6 2.4L7.2 8.8M13.6 2.4L9.5 13.6L7.2 8.8L2.4 6.5L13.6 2.4Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   };
 
   function renderStatusIcon(kind, label) {
@@ -148,12 +145,11 @@
         </g>
       `;
     } else if (mode === "c") {
-      // Pocket stopwatch
+      // Autonomous dispatch paper-plane badge
       propSvg = `
-        <g class="owl-prop-clock">
-          <circle cx="37.5" cy="34" r="6.8" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55"/>
-          <path d="M35.5 25.5H39.5M37.5 25.5V27.2" stroke="#0d0d0d" stroke-width="1.4" stroke-linecap="round"/>
-          <path d="M37.5 34V30.5M37.5 34L40 35.6" stroke="#0d0d0d" stroke-width="1.35" stroke-linecap="round"/>
+        <g>
+          <circle cx="37.5" cy="34" r="7" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.5"/>
+          <path d="M40.8 31.1L34.3 33.7L36.8 34.8L37.9 37.3L40.8 31.1Z" stroke="#0d0d0d" stroke-width="1.35" stroke-linejoin="round" fill="none"/>
         </g>
       `;
     } else if (mode === "c-alert") {
@@ -229,17 +225,14 @@
       step: 1,
       tasks: CHOTHOP_DATA.initialOptionC(),
       selectedTaskId: "task-3",
-      secondsLeft: AUTO_DISPATCH_SECONDS,
-      paused: false,
       manualAll: false,
       openQuoteTaskId: null,
       openQuoteSourceId: null,
-      conflictDialogMode: null, // null | "approve-hold" | "send-now" | "resume-auto"
+      conflictDialogMode: null, // null | "approve-hold" | "send-now"
       conflictDialogTaskId: null,
       conflictOverrideConfirmed: false,
       history: [],
       resultMode: "sent",
-      dispatchedByAuto: false,
       completed: false
     };
   }
@@ -321,61 +314,6 @@
     state.toastTimer = setTimeout(() => {
       el.remove();
     }, 2400);
-  }
-
-  function stopCountdown() {
-    if (countdownInterval) {
-      clearInterval(countdownInterval);
-      countdownInterval = null;
-    }
-  }
-
-  function syncCountdown() {
-    stopCountdown();
-    const optC = state.opts.c;
-    const autoTasks = optC.tasks.filter((t) => t.queue === "auto");
-    const hasUnconfirmedConflict =
-      !optC.conflictOverrideConfirmed &&
-      autoTasks.some((t) => Boolean(getKhanhExamConflict(t)));
-
-    if (
-      state.view === "option" &&
-      state.currentOpt === "c" &&
-      optC.step === 2 &&
-      !optC.paused &&
-      !optC.manualAll &&
-      !optC.conflictDialogMode &&
-      !hasUnconfirmedConflict &&
-      autoTasks.length > 0
-    ) {
-      countdownInterval = setInterval(() => {
-        if (optC.secondsLeft <= 1) {
-          optC.secondsLeft = 0;
-          stopCountdown();
-          optC.step = 3;
-          optC.resultMode = "sent";
-          optC.dispatchedByAuto = true;
-          optC.completed = true;
-          showToast("Agent đã tự gửi các việc sẵn sàng");
-          render();
-        } else {
-          optC.secondsLeft -= 1;
-          const timerEl = document.getElementById("agentCountdownValue");
-          if (timerEl) timerEl.textContent = formatCountdown(optC.secondsLeft);
-          const lineEl = document.getElementById("agentProgressLine");
-          if (lineEl) {
-            const pct = Math.max(2, Math.round((optC.secondsLeft / AUTO_DISPATCH_SECONDS) * 100));
-            lineEl.style.width = `${pct}%`;
-          }
-        }
-      }, 1000);
-    }
-  }
-
-  function formatCountdown(sec) {
-    const m = String(Math.floor(sec / 60)).padStart(2, "0");
-    const s = String(sec % 60).padStart(2, "0");
-    return `${m}:${s}`;
   }
 
   function escapeHtml(str) {
@@ -471,35 +409,117 @@
   }
 
   /* =========================================================================
-     Shared 1-Line Architectural Typographic Schedule Strip (Zero Dots/Pills)
+     5-Column Architectural Hairline Week Calendar (Live Multi-Person per Day)
      ========================================================================= */
-  function renderScheduleStrip(tasks, revealCls) {
-    const activeTasks = (tasks || []).filter((t) => t.queue !== "skipped" && t.queue !== "hold");
-    const hasT4Conflict = activeTasks.some((t) => Boolean(getKhanhExamConflict(t)));
-    const firstCheck = activeTasks.find((t) => t.checkIn && t.checkIn.startsWith("T3"));
-    const firstDueT5 = activeTasks.find((t) => t.deadline && t.deadline.startsWith("T5"));
+  function renderWeekCalendar(tasks, revealCls) {
+    const days = [
+      { key: "T2", label: "Thứ Hai", extraClass: "", items: [] },
+      { key: "T3", label: "Thứ Ba", extraClass: "", items: [] },
+      {
+        key: "T4",
+        label: "Thứ Tư",
+        extraClass: "day-exam",
+        items: [{ kind: "exam", sortKey: "00:00", text: "Khánh thi giữa kỳ", tip: "Khánh bận thi giữa kỳ cả ngày Thứ Tư" }]
+      },
+      { key: "T5", label: "Thứ Năm", extraClass: "", items: [] },
+      {
+        key: "T6",
+        label: "Thứ Sáu",
+        extraClass: "day-mentor",
+        items: [{ kind: "mentor", sortKey: "17:00", text: "17:00 · Review Mentor", tip: "Họp review Build Phase cùng Mentor" }]
+      }
+    ];
+
+    const byKey = {};
+    days.forEach((d) => {
+      byKey[d.key] = d;
+    });
+
+    (tasks || []).forEach((task) => {
+      if (task.queue === "skipped" || task.queue === "hold") return;
+      const shortOwner = task.owner.includes("Chưa chốt") ? "Chưa chốt" : task.owner;
+      if (task.checkIn) {
+        const parts = task.checkIn.split(" ");
+        const dayCode = parts[0];
+        const timePart = parts[1] || "";
+        if (byKey[dayCode]) {
+          const isConflict = shortOwner === "Khánh" && dayCode === "T4";
+          byKey[dayCode].items.push({
+            kind: isConflict ? "conflict" : "check",
+            sortKey: timePart || "23:58",
+            text: isConflict
+              ? `Trùng nhắc ${timePart} · ${shortOwner}`
+              : `${timePart} · ${shortOwner}`,
+            tip: `Nhắc deadline: ${task.title} (${shortOwner})`
+          });
+        }
+      }
+      if (task.deadline) {
+        const parts = task.deadline.split(" ");
+        const dayCode = parts[0];
+        const timePart = parts[1] || "";
+        if (byKey[dayCode]) {
+          const isConflict = shortOwner === "Khánh" && dayCode === "T4";
+          byKey[dayCode].items.push({
+            kind: isConflict ? "conflict" : "due",
+            sortKey: timePart || "23:59",
+            text: isConflict
+              ? `Trùng hạn ${timePart} · ${shortOwner}`
+              : `${timePart} · ${shortOwner}`,
+            tip: `Hạn cuối: ${task.title} (${shortOwner})`
+          });
+        }
+      }
+    });
+
+    days.forEach((d) => {
+      d.items.sort((a, b) => (a.sortKey || "").localeCompare(b.sortKey || ""));
+    });
 
     return `
-      <div class="schedule-strip ${revealCls || ""}" aria-label="Lịch trình tuần 2">
-        <div class="schedule-items">
-          <span class="sched-item">
-            <span class="sched-day">${escapeHtml(firstCheck ? firstCheck.checkIn : "T3 21:00")}</span>
-            <span>Nhắc ${escapeHtml(firstCheck ? firstCheck.owner : "Hùng")}</span>
-          </span>
-          <span class="sched-item">
-            <span class="sched-day">T4</span>
-            <span class="sched-conflict">${ICONS.cross} ${hasT4Conflict ? "Trùng lịch · Khánh thi T4" : "Khánh thi giữa kỳ"}</span>
-          </span>
-          <span class="sched-item">
-            <span class="sched-day">${escapeHtml(firstDueT5 ? firstDueT5.deadline : "T5 18:00")}</span>
-            <span>Hạn ${escapeHtml(firstDueT5 ? firstDueT5.owner : "Hùng")}</span>
-          </span>
+      <section class="week-calendar ${revealCls || ""}" aria-label="Lịch trình tuần 2">
+        <div class="week-cal-head">
+          <span class="week-cal-title">Trục tiến độ tuần 2</span>
+          <div class="week-cal-legend">
+            <span class="meta-inline">${ICONS.bell} Nhắc deadline</span>
+            <span class="meta-inline" style="color:var(--ink)">${ICONS.flag} Hạn cuối</span>
+            <span class="meta-inline is-conflict">${ICONS.cross} Lịch bận / Trùng</span>
+          </div>
         </div>
-        <span class="sched-item">
-          <span class="sched-day">T6 17:00</span>
-          <span class="sched-mentor">Review Mentor</span>
-        </span>
-      </div>
+        <div class="week-grid">
+          ${days
+            .map(
+              (day) => `
+            <div class="week-day ${day.extraClass}">
+              <div class="week-day-head">
+                <strong>${day.label}</strong>
+                <span class="mono">${day.key}</span>
+              </div>
+              <div class="week-events">
+                ${
+                  day.items.length
+                    ? day.items
+                        .map((item) => {
+                          const icon =
+                            item.kind === "check"
+                              ? ICONS.bell
+                              : item.kind === "due"
+                              ? ICONS.flag
+                              : item.kind === "mentor"
+                              ? ICONS.verified
+                              : ICONS.cross;
+                          return `<div class="week-ev week-ev-${item.kind} num" title="${escapeHtml(item.tip || item.text)}">${icon}<span>${escapeHtml(item.text)}</span></div>`;
+                        })
+                        .join("")
+                    : `<span class="week-empty">—</span>`
+                }
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </section>
     `;
   }
 
@@ -540,7 +560,7 @@
         ${renderMascot("intro")}
       </section>
 
-      ${renderScheduleStrip([], rv ? "reveal d1" : "")}
+      ${renderWeekCalendar([], rv ? "reveal d1" : "")}
 
       <div class="intro-split ${rv ? "reveal d2" : ""}">
         <section class="intro-col">
@@ -636,7 +656,7 @@
         </div>
       </div>
 
-      ${renderScheduleStrip([], rv ? "reveal d1" : "")}
+      ${renderWeekCalendar([], rv ? "reveal d1" : "")}
 
       <div class="context-split ${rv ? "reveal d2" : ""}">
         <section class="context-main">
@@ -740,7 +760,7 @@
         </div>
       </div>
 
-      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
+      ${renderWeekCalendar(opt.tasks, rv ? "reveal d1" : "")}
 
       ${
         opt.showTranscript
@@ -948,7 +968,7 @@
         </div>
       </div>
 
-      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
+      ${renderWeekCalendar(opt.tasks, rv ? "reveal d1" : "")}
 
       <div class="editorial-split ${rv ? "reveal d2" : ""}">
         <div class="split-list">
@@ -1130,21 +1150,16 @@
       autoTasks[0] ||
       null;
 
-    const progressPct = Math.max(2, Math.round((opt.secondsLeft / AUTO_DISPATCH_SECONDS) * 100));
-    const mascotMode = hasBlockedAutoConflict || holdTasks.length > 0 ? (hasBlockedAutoConflict ? "c-alert" : "c") : "c";
-    const mascotCls =
-      !opt.manualAll && !opt.paused && !hasBlockedAutoConflict && autoTasks.length > 0
-        ? "mascot-ticking"
-        : "";
+    const mascotMode = hasBlockedAutoConflict ? "c-alert" : "c";
 
     return `
       <div class="page-head ${rv}">
         <div class="page-head-left">
-          ${renderMascot(mascotMode, mascotCls)}
+          ${renderMascot(mascotMode)}
           <div class="page-title-block">
             <h1>Phân công tuần 2</h1>
             <div class="page-meta-row">
-              <span>${opt.manualAll ? "Duyệt tay toàn bộ" : "Agent tự động"}</span>
+              <span>${opt.manualAll ? "Duyệt tay toàn bộ" : "Agent xếp sẵn hàng gửi"}</span>
               ${
                 conflictingAutoTasks.length
                   ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${conflictingAutoTasks.length} việc trùng lịch T4</span>`
@@ -1175,33 +1190,23 @@
       ${
         !opt.manualAll
           ? `
-        <div class="mono-dock ${hasBlockedAutoConflict ? "is-conflict" : ""} ${rv ? "reveal d1" : ""}">
-          <div class="dock-progress-line ${hasBlockedAutoConflict ? "is-conflict" : opt.paused ? "is-paused" : ""}" id="agentProgressLine" style="width:${progressPct}%"></div>
-          <div class="dock-inner">
-            <div class="dock-left">
-              <span class="countdown-readout" id="agentCountdownValue">
-                ${hasBlockedAutoConflict ? "CHẶN" : opt.paused ? "DỪNG" : formatCountdown(opt.secondsLeft)}
-              </span>
-              <span class="dock-status">
-                ${
-                  hasBlockedAutoConflict
-                    ? "Phát hiện giao Khánh vào ngày thi T4 · Đã khóa tự gửi chờ xác nhận"
-                    : opt.paused
-                    ? `Đã tạm dừng · ${autoTasks.length} sẵn sàng, ${holdTasks.length} tạm giữ`
-                    : `Tự gửi ${autoTasks.length} việc & lịch nhắc · ${holdTasks.length} việc tạm giữ`
-                }
-              </span>
-            </div>
-            <button class="btn ${opt.paused || hasBlockedAutoConflict ? "btn-outline" : "btn-danger-outline"} btn-sm" data-action="c-toggle-pause" type="button">
-              ${opt.paused || hasBlockedAutoConflict ? "Tiếp tục đếm ngược" : "Tạm dừng gửi"}
-            </button>
+        <div class="agent-strip ${hasBlockedAutoConflict ? "is-conflict" : ""} ${rv ? "reveal d1" : ""}">
+          <div class="agent-strip-left">
+            <span>${hasBlockedAutoConflict ? ICONS.cross : ICONS.send}</span>
+            <span>
+              ${
+                hasBlockedAutoConflict
+                  ? "Phát hiện giao Khánh vào ngày thi T4 · Hàng gửi đang khóa chờ bạn xác nhận"
+                  : `Agent đã xếp sẵn ${autoTasks.length} việc vào hàng gửi & lịch nhắc${holdTasks.length ? ` · Tạm giữ ${holdTasks.length} việc cần bạn chốt` : ""}`
+              }
+            </span>
           </div>
         </div>
       `
           : ""
       }
 
-      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
+      ${renderWeekCalendar(opt.tasks, rv ? "reveal d1" : "")}
 
       <div class="editorial-split ${rv ? "reveal d2" : ""}">
         <div class="split-list">
@@ -1480,15 +1485,11 @@
     const headingText =
       mode === "approve-hold"
         ? "Trùng lịch trước khi đưa lên hàng gửi"
-        : mode === "resume-auto"
-        ? "Trùng lịch trước khi bật lại tự gửi"
         : "Trùng lịch trước khi gửi phân công";
 
     const leadText =
       mode === "approve-hold"
         ? "Đầu việc này đang giao cho Khánh vào ngày Thứ Tư — ngày Khánh đã báo thi giữa kỳ cả ngày:"
-        : mode === "resume-auto"
-        ? "Hàng chờ tự động đang chứa đầu việc giao cho Khánh vào ngày Thứ Tư (Khánh bận thi cả ngày):"
         : "Hệ thống phát hiện đầu việc giao cho Khánh trùng ngày thi giữa kỳ cả ngày Thứ Tư:";
 
     return `
@@ -1543,10 +1544,8 @@
               <button class="btn btn-outline btn-sm" data-action="c-hold-conflicting" type="button">
                 Chuyển về Tạm giữ
               </button>
-              <button class="btn btn-danger-outline btn-sm" data-action="${
-                mode === "resume-auto" ? "c-confirm-force-resume" : "c-confirm-force-send"
-              }" type="button">
-                ${mode === "resume-auto" ? "Vẫn bật tự gửi" : "Vẫn gửi phân công"}
+              <button class="btn btn-danger-outline btn-sm" data-action="c-confirm-force-send" type="button">
+                Vẫn gửi phân công
               </button>
             `
             }
@@ -1581,9 +1580,9 @@
 
   function renderDeliveryCard(optKey, opt, sentTasks, heldTasks) {
     const isEmail = state.deliveryChannel === "email";
-    const isAutoC = optKey === "c" && opt.dispatchedByAuto;
-    const senderText = isAutoC
-      ? "Bot ChốtHọp (tự động thay mặt Minh)"
+    const isAgentBatchC = optKey === "c" && !opt.manualAll;
+    const senderText = isAgentBatchC
+      ? "Bot ChốtHọp (gửi hàng loạt thay mặt Minh)"
       : "Minh · minh@nhom.edu.vn";
     const toEmails = CHOTHOP_DATA.members
       .slice(1)
@@ -1677,8 +1676,8 @@
         <div class="chat-bubble">
           <div class="chat-bubble-head">
             <span class="chat-sender">
-              <span class="avatar avatar-lead" aria-hidden="true">${isAutoC ? "B" : "M"}</span>
-              <span>${escapeHtml(isAutoC ? "Bot ChốtHọp" : "Minh (Bạn)")}</span>
+              <span class="avatar avatar-lead" aria-hidden="true">${isAgentBatchC ? "B" : "M"}</span>
+              <span>${escapeHtml(isAgentBatchC ? "Bot ChốtHọp" : "Minh (Bạn)")}</span>
               <span class="mono roster-meta">20:32 · #do-an-ai</span>
             </span>
             ${renderStatusIcon("verified", "Đã ghim trong kênh")}
@@ -1829,9 +1828,9 @@
     if (isSent) {
       statusIcon = ICONS.verified;
       statusText =
-        optKey === "c" && opt.dispatchedByAuto
+        optKey === "c" && !opt.manualAll
           ? `Agent đã gửi ${sentTasks.length}/${opt.tasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc${heldTasks.length ? ` · ${heldTasks.length} việc đang giữ` : ""}`
-          : `Đã gửi ${sentTasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc tự động`;
+          : `Đã gửi ${sentTasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc tự động${heldTasks.length ? ` · ${heldTasks.length} việc đang giữ` : ""}`;
     } else if (isRecalled) {
       statusIcon = ICONS.cross;
       statusText = "Đã thu hồi bản gửi & hủy lịch nhắc tự động";
@@ -1932,7 +1931,7 @@
         id: "c",
         code: "Option C",
         tag: "Agent tự động · Tạm giữ",
-        desc: "Tự xếp hàng gửi có đếm ngược cho việc rõ, tạm giữ riêng mục rủi ro chờ duyệt."
+        desc: "Agent tự xếp sẵn hàng gửi cho việc rõ, tạm giữ riêng mục rủi ro chờ duyệt."
       }
     ];
 
@@ -2199,7 +2198,6 @@
     }
 
     renderFacilitatorDrawer();
-    syncCountdown();
 
     if (state.scanPulse) {
       state.scanPulse = false;
@@ -2209,7 +2207,6 @@
   }
 
   function resetAll() {
-    stopCountdown();
     state.view = "intro";
     state.unlockAll = false;
     state.chosenOption = null;
@@ -2275,7 +2272,6 @@
     }
 
     if (action === "go-intro") {
-      stopCountdown();
       state.view = "intro";
       state.facilitatorOpen = false;
       render();
@@ -2283,7 +2279,6 @@
     }
 
     if (action === "go-compare") {
-      stopCountdown();
       if (canBrowseOptions()) {
         state.view = "compare";
         render();
@@ -2300,7 +2295,6 @@
 
     if (action === "advance-next") {
       if (!opt.completed) return;
-      stopCountdown();
       state.currentOpt = btn.dataset.opt;
       state.view = "option";
       state.opts[state.currentOpt].step = 1;
@@ -2310,7 +2304,6 @@
 
     if (action === "switch-opt") {
       if (!canBrowseOptions()) return;
-      stopCountdown();
       state.currentOpt = btn.dataset.opt;
       state.view = "option";
       render();
@@ -2393,10 +2386,6 @@
     }
 
     if (action === "back-to-edit") {
-      if (optKey === "c") {
-        opt.paused = true;
-        opt.dispatchedByAuto = false;
-      }
       opt.step = 2;
       render();
       return;
@@ -2408,7 +2397,6 @@
     }
 
     if (action === "set-order") {
-      stopCountdown();
       state.orderKey = btn.dataset.order;
       state.view = "intro";
       state.unlockAll = false;
@@ -2554,32 +2542,10 @@
       return;
     }
 
-    if (action === "c-toggle-pause") {
-      const conflicting = opt.tasks.filter((t) => t.queue === "auto" && getKhanhExamConflict(t));
-      const blockedByConflict = conflicting.length > 0 && !opt.conflictOverrideConfirmed;
-      if (opt.paused || blockedByConflict) {
-        if (blockedByConflict) {
-          stopCountdown();
-          opt.paused = true;
-          opt.conflictDialogMode = "resume-auto";
-          opt.conflictDialogTaskId = null;
-          render();
-          return;
-        }
-        opt.paused = false;
-      } else {
-        opt.paused = true;
-      }
-      render();
-      return;
-    }
-
     if (action === "c-manual-all") {
-      stopCountdown();
       opt.manualAll = true;
-      opt.paused = true;
       opt.conflictDialogMode = null;
-      showToast("Đã tắt tự gửi · chuyển sang duyệt tay");
+      showToast("Đã chuyển toàn bộ sang duyệt tay");
       render();
       return;
     }
@@ -2597,12 +2563,10 @@
     if (action === "c-toggle-edit") {
       const task = opt.tasks.find((t) => t.id === btn.dataset.taskId);
       if (task) {
-        if (!task.editing) opt.paused = true;
         task.editing = !task.editing;
         if (!task.editing) {
           const conflict = getKhanhExamConflict(task);
           if (conflict) {
-            opt.paused = true;
             opt.conflictOverrideConfirmed = false;
             task.badge = "Trùng lịch T4";
             task.note = "Đang giao Khánh vào ngày thi giữa kỳ T4";
@@ -2636,8 +2600,6 @@
       if (task && !task.owner.includes("Chưa chốt")) {
         const conflict = getKhanhExamConflict(task);
         if (conflict) {
-          stopCountdown();
-          opt.paused = true;
           opt.conflictDialogMode = "approve-hold";
           opt.conflictDialogTaskId = task.id;
           render();
@@ -2657,14 +2619,12 @@
       const task = opt.tasks.find((t) => t.id === opt.conflictDialogTaskId);
       if (task && !task.owner.includes("Chưa chốt")) {
         pushHistory("c");
-        stopCountdown();
-        opt.paused = true;
         opt.conflictOverrideConfirmed = false;
         task.queue = "auto";
         task.confidence = "low";
         task.badge = "Trùng lịch T4";
         task.note = "Đang giao Khánh vào ngày thi giữa kỳ T4";
-        showToast("Đã đưa lên hàng gửi · Tự động khóa đếm ngược do trùng lịch T4");
+        showToast("Đã đưa lên hàng gửi · Đang gắn cảnh báo trùng lịch T4");
       }
       opt.conflictDialogMode = null;
       opt.conflictDialogTaskId = null;
@@ -2685,18 +2645,14 @@
     if (action === "c-send-now") {
       const conflicting = opt.tasks.filter((t) => t.queue === "auto" && getKhanhExamConflict(t));
       if (conflicting.length > 0) {
-        stopCountdown();
-        opt.paused = true;
         opt.conflictDialogMode = "send-now";
         opt.conflictDialogTaskId = null;
         render();
         return;
       }
-      stopCountdown();
       opt.conflictDialogMode = null;
       opt.step = 3;
       opt.resultMode = "sent";
-      opt.dispatchedByAuto = false;
       opt.completed = true;
       state.previewReminderIdx = 0;
       showToast(
@@ -2712,7 +2668,6 @@
       const firstConflict = opt.tasks.find((t) => t.queue === "auto" && getKhanhExamConflict(t));
       opt.conflictDialogMode = null;
       opt.conflictDialogTaskId = null;
-      opt.paused = true;
       if (firstConflict) {
         opt.selectedTaskId = firstConflict.id;
         firstConflict.editing = true;
@@ -2737,24 +2692,12 @@
       return;
     }
 
-    if (action === "c-confirm-force-resume") {
-      opt.conflictDialogMode = null;
-      opt.conflictDialogTaskId = null;
-      opt.conflictOverrideConfirmed = true;
-      opt.paused = false;
-      showToast("Đã bật lại đếm ngược theo xác nhận của bạn");
-      render();
-      return;
-    }
-
     if (action === "c-confirm-force-send") {
-      stopCountdown();
       opt.conflictDialogMode = null;
       opt.conflictDialogTaskId = null;
       opt.conflictOverrideConfirmed = true;
       opt.step = 3;
       opt.resultMode = "sent";
-      opt.dispatchedByAuto = false;
       opt.completed = true;
       showToast("Đã xác nhận gửi bản phân công");
       render();
@@ -2785,7 +2728,6 @@
       if (el.dataset.field === "checkIn") task.checkGuessed = false;
     }
     if (optKey === "c") {
-      opt.paused = true;
       opt.conflictOverrideConfirmed = false;
       if (task.queue === "auto") {
         const conflict = getKhanhExamConflict(task);
