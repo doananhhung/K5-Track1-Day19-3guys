@@ -762,13 +762,8 @@ textarea {
   min-width: 0;
 }
 
-.week-day:first-child {
-  padding-left: 2px;
-}
-
 .week-day:last-child {
   border-right: none;
-  padding-right: 2px;
 }
 
 .week-day.day-exam {
@@ -1830,7 +1825,7 @@ textarea {
 }
 
 .compare-col {
-  padding: 28px 28px 26px;
+  padding: 28px 24px 26px;
   border-right: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
@@ -1838,13 +1833,8 @@ textarea {
   transition: background-color 160ms ease;
 }
 
-.compare-col:first-child {
-  padding-left: 6px;
-}
-
 .compare-col:last-child {
   border-right: none;
-  padding-right: 6px;
 }
 
 .compare-col.is-selected {
