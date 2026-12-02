@@ -10,6 +10,8 @@
     currentOpt: "a",
     unlockAll: false,
     chosenOption: null,
+    deliveryChannel: "email", // email | chat
+    previewReminderIdx: 0,
     deleteAfterSend: true,
     facilitatorOpen: false,
     mobileMenuOpen: false,
@@ -1316,68 +1318,84 @@
     `;
   }
 
-  /* Screen 3 — Result / User Decision & Recovery (Unified across A, B, C) */
-  function renderScreen3(optKey) {
-    const opt = state.opts[optKey];
-    const nextOpt = getNextOptionId();
-    const sentTasks =
-      optKey === "c"
-        ? opt.tasks.filter((t) => t.queue === "auto")
-        : opt.tasks;
-    const heldTasks =
-      optKey === "c"
-        ? opt.tasks.filter((t) => t.queue === "hold")
-        : [];
+  function getMemberByName(name) {
+    return (
+      CHOTHOP_DATA.members.find((m) => m.name === name) || {
+        name: name || "Thành viên",
+        email: "nhom@nhom.edu.vn",
+        avatarClass: "avatar-minh",
+        initial: (name || "N").charAt(0).toUpperCase()
+      }
+    );
+  }
 
-    const isSent = opt.resultMode === "sent";
-    const isRecalled = opt.resultMode === "recalled";
+  function buildPlainCopyText(tasks) {
+    const lines = [
+      "[Nhóm Đồ án AI] Chốt phân công tuần 2 · Review Mentor T6 17:00",
+      ""
+    ];
+    tasks.forEach((t, idx) => {
+      lines.push(
+        `${idx + 1}. ${t.title} — @${t.owner} | ${t.spec || "—"} | Nhắc: ${t.checkIn || "Chưa đặt"} | Hạn: ${t.deadline}`
+      );
+    });
+    return lines.join("\n");
+  }
 
-    let bannerClass = "status-banner-preview";
-    let bannerText = "Xem trước tin nhắn nhóm chat";
-    if (isSent) {
-      bannerClass = "status-banner-sent";
-      bannerText =
-        optKey === "c" && opt.dispatchedByAuto
-          ? `Agent đã gửi ${sentTasks.length}/${opt.tasks.length} việc vào nhóm chat${heldTasks.length ? ` · ${heldTasks.length} việc vẫn đang giữ lại` : ""}`
-          : `Đã gửi ${sentTasks.length} đầu việc & lịch nhắc vào nhóm chat`;
-    } else if (isRecalled) {
-      bannerClass = "status-banner-recalled";
-      bannerText = "Đã thu hồi tin nhắn khỏi nhóm chat";
-    }
+  function renderDeliveryCard(optKey, opt, sentTasks, heldTasks) {
+    const isEmail = state.deliveryChannel === "email";
+    const isAutoC = optKey === "c" && opt.dispatchedByAuto;
+    const senderText = isAutoC
+      ? "Bot ChốtHọp (tự động thay mặt Minh)"
+      : "Minh · minh@nhom.edu.vn";
+    const toEmails = CHOTHOP_DATA.members
+      .slice(1)
+      .map((m) => `${m.name} <${m.email}>`)
+      .join(", ");
 
-    return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
-            <h1>${isSent ? "Bản chốt đã gửi" : isRecalled ? "Đã thu hồi" : "Xác nhận trước khi gửi"}</h1>
-          </div>
-        </div>
+    const headTitle = isEmail
+      ? "Email phân công tuần 2"
+      : "#do-an-ai · Discord / Teams";
+
+    const headerBar = `
+      <div class="chat-preview-head">
+        <strong>${escapeHtml(headTitle)}</strong>
         <div class="action-row">
-          ${
-            !isSent
-              ? `
-            <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Quay lại chỉnh sửa</button>
-            <button class="btn btn-primary btn-sm" data-action="confirm-send" type="button">Gửi vào nhóm chat</button>
-          `
-              : ""
-          }
+          <div class="channel-switch" role="tablist" aria-label="Kênh gửi">
+            <button class="channel-btn ${isEmail ? "active" : ""}" data-action="set-channel" data-channel="email" type="button">Email</button>
+            <button class="channel-btn ${!isEmail ? "active" : ""}" data-action="set-channel" data-channel="chat" type="button">Discord / Teams</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" data-action="copy-summary" type="button">Sao chép tin</button>
         </div>
       </div>
+    `;
 
-      <div class="status-banner ${bannerClass}">
-        <strong>${escapeHtml(bannerText)}</strong>
-        ${
-          state.deleteAfterSend && isSent
-            ? `<span class="pill pill-neutral">Đã xóa bản ghi gốc</span>`
-            : ""
-        }
-      </div>
+    const heldBanner = heldTasks.length
+      ? `
+        <div class="linter-box linter-danger">
+          <span>Chưa gửi: ${heldTasks.map((t) => escapeHtml(t.title)).join(", ")} (đang giữ chờ chốt)</span>
+          <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Xử lý ngay</button>
+        </div>
+      `
+      : "";
 
-      <div class="result-grid">
+    if (isEmail) {
+      return `
         <section class="chat-preview">
-          <div class="chat-preview-head">
-            <strong>${escapeHtml(CHOTHOP_DATA.meeting.groupName)}</strong>
-            <span class="mono">Thứ Hai 20:32</span>
+          ${headerBar}
+          <div class="email-meta">
+            <div class="email-meta-row">
+              <span class="email-meta-label">Từ</span>
+              <span class="email-meta-val">${escapeHtml(senderText)}</span>
+            </div>
+            <div class="email-meta-row">
+              <span class="email-meta-label">Tới</span>
+              <span class="email-meta-val">${escapeHtml(toEmails)}</span>
+            </div>
+            <div class="email-meta-row">
+              <span class="email-meta-label">Tiêu đề</span>
+              <span class="email-meta-val"><strong>[Đồ án AI] Chốt phân công tuần 2 · Review Mentor T6 17:00</strong></span>
+            </div>
           </div>
           <div class="chat-preview-body">
             ${sentTasks
@@ -1404,44 +1422,250 @@
                 }
               )
               .join("")}
-
-            ${
-              heldTasks.length
-                ? `
-              <div class="linter-box linter-danger">
-                <span>Chưa gửi: ${heldTasks.map((t) => escapeHtml(t.title)).join(", ")} (đang giữ chờ chốt)</span>
-                <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Xử lý ngay</button>
-              </div>
-            `
-                : ""
-            }
+            ${heldBanner}
           </div>
         </section>
+      `;
+    }
 
-        <aside class="recovery-panel">
-          <h3>Kiểm soát & Phục hồi</h3>
-          <div class="recovery-actions">
-            ${
-              isSent
-                ? `<button class="btn btn-danger-outline" data-action="recall-send" type="button">Thu hồi & Hoàn tác</button>`
-                : ""
-            }
-            <button class="btn btn-secondary" data-action="back-to-edit" type="button">
-              Chỉnh sửa lại phân công
-            </button>
-            ${
-              isSent && isAllCompleted()
-                ? `<button class="btn btn-primary" data-action="go-compare" type="button">
-                    So sánh & Chọn A / B / C
-                  </button>`
-                : isSent && nextOpt
-                ? `<button class="btn btn-primary" data-action="advance-next" data-opt="${nextOpt}" type="button">
-                    Sang lượt ${getCurrentTurnNumber() + 1} / 3
-                  </button>`
-                : ""
-            }
+    return `
+      <section class="chat-preview">
+        ${headerBar}
+        <div class="chat-thread">
+          <div class="chat-bubble">
+            <div class="chat-bubble-head">
+              <span class="chat-sender">
+                <span class="avatar avatar-minh" aria-hidden="true">${isAutoC ? "B" : "M"}</span>
+                <span>${escapeHtml(isAutoC ? "Bot ChốtHọp" : "Minh (Bạn)")}</span>
+                <span class="mono">20:32</span>
+              </span>
+              <span class="pill pill-neutral">Đã ghim</span>
+            </div>
+            ${sentTasks
+              .map(
+                (t, idx) => `
+              <div class="chat-task-item">
+                <div class="chat-task-top">
+                  <span><strong>${idx + 1}. ${escapeHtml(t.title)}</strong> · <span class="mention">@${escapeHtml(t.owner)}</span></span>
+                  <span class="mono">Hạn ${escapeHtml(t.deadline)}</span>
+                </div>
+                <div>${escapeHtml(t.spec || "—")}</div>
+                <div class="chat-task-meta num">
+                  <span>Nhắc tự động: <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+            <div class="reminder-reply-row">
+              <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đã xác nhận nhận việc" type="button">Đã nhận việc (0/${sentTasks.length})</button>
+            </div>
           </div>
-        </aside>
+          ${heldBanner}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderReminderPreviewCard(sentTasks) {
+    const isEmail = state.deliveryChannel === "email";
+    const scheduledCount = sentTasks.filter((t) => Boolean(t.checkIn)).length;
+    const safeIdx = Math.min(state.previewReminderIdx, Math.max(0, sentTasks.length - 1));
+    const task = sentTasks[safeIdx];
+
+    if (!task) return "";
+
+    const member = getMemberByName(task.owner);
+    const hasReminder = Boolean(task.checkIn);
+
+    const tabsHtml = `
+      <div class="reminder-tabs">
+        ${sentTasks
+          .map((t, idx) => {
+            const label = t.checkIn
+              ? `${t.checkIn} · ${t.owner}`
+              : `Chưa đặt · ${t.owner}`;
+            return `
+              <button class="reminder-tab ${idx === safeIdx ? "active" : ""} ${t.checkIn ? "" : "is-missing"}" data-action="select-reminder-tab" data-idx="${idx}" type="button">
+                <span class="num">${escapeHtml(label)}</span>
+              </button>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+
+    let bodyHtml = "";
+    if (!hasReminder) {
+      bodyHtml = `
+        <div class="reminder-body">
+          <div class="linter-box linter-warning">
+            <span>Chưa đặt thời gian nhắc deadline cho <strong>${escapeHtml(task.owner)}</strong> — sẽ không gửi thông báo nhắc tự động.</span>
+            <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Đặt giờ nhắc</button>
+          </div>
+        </div>
+      `;
+    } else if (isEmail) {
+      bodyHtml = `
+        <div class="email-meta">
+          <div class="email-meta-row">
+            <span class="email-meta-label">Gửi lúc</span>
+            <span class="email-meta-val num"><strong>${escapeHtml(task.checkIn)}</strong> · Tự động đính kèm lịch Google (.ics)</span>
+          </div>
+          <div class="email-meta-row">
+            <span class="email-meta-label">Tới</span>
+            <span class="email-meta-val">${escapeHtml(member.name)} &lt;${escapeHtml(member.email)}&gt; · CC: Minh</span>
+          </div>
+          <div class="email-meta-row">
+            <span class="email-meta-label">Tiêu đề</span>
+            <span class="email-meta-val"><strong>[Nhắc deadline] ${escapeHtml(task.title)} — Hạn ${escapeHtml(task.deadline)}</strong></span>
+          </div>
+        </div>
+        <div class="reminder-body">
+          <p class="reminder-copy">
+            Chào <strong>${escapeHtml(task.owner)}</strong>, sắp tới hạn <strong>${escapeHtml(task.deadline)}</strong> cho mục <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}). Cập nhật nhanh trạng thái để nhóm bám tiến độ:
+          </p>
+          <div class="reminder-reply-row">
+            <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">Đúng tiến độ</button>
+            <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">Đang kẹt · Báo Minh</button>
+          </div>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div class="chat-thread">
+          <div class="chat-bubble">
+            <div class="chat-bubble-head">
+              <span class="chat-sender">
+                <span class="avatar avatar-minh" aria-hidden="true">B</span>
+                <span>Bot ChốtHọp</span>
+                <span class="mono">${escapeHtml(task.checkIn)}</span>
+              </span>
+              <span class="pill pill-neutral">#do-an-ai</span>
+            </div>
+            <p class="reminder-copy">
+              <span class="mention">@${escapeHtml(task.owner)}</span> đến giờ nhắc deadline: <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}) · Hạn <strong>${escapeHtml(task.deadline)}</strong>.
+            </p>
+            <div class="reminder-reply-row">
+              <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">Đúng tiến độ</button>
+              <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">Đang kẹt · Báo Minh</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="chat-preview">
+        <div class="chat-preview-head">
+          <strong>${isEmail ? "Xem trước Email nhắc deadline tự động" : "Xem trước Bot nhắc deadline tự động"}</strong>
+          <span class="pill ${scheduledCount === sentTasks.length ? "pill-positive" : "pill-warning"} num">
+            ${scheduledCount}/${sentTasks.length} lịch nhắc
+          </span>
+        </div>
+        ${tabsHtml}
+        ${bodyHtml}
+      </section>
+    `;
+  }
+
+  /* Screen 3 — Result / User Decision & Recovery (Unified across A, B, C) */
+  function renderScreen3(optKey) {
+    const opt = state.opts[optKey];
+    const nextOpt = getNextOptionId();
+    const sentTasks =
+      optKey === "c"
+        ? opt.tasks.filter((t) => t.queue === "auto")
+        : opt.tasks;
+    const heldTasks =
+      optKey === "c"
+        ? opt.tasks.filter((t) => t.queue === "hold")
+        : [];
+    const scheduledCount = sentTasks.filter((t) => Boolean(t.checkIn)).length;
+    const isEmail = state.deliveryChannel === "email";
+    const channelLabel = isEmail ? "Email" : "kênh #do-an-ai";
+
+    const isSent = opt.resultMode === "sent";
+    const isRecalled = opt.resultMode === "recalled";
+
+    let bannerClass = "status-banner-preview";
+    let bannerText = isEmail
+      ? `Xem trước Email phân công & ${scheduledCount} lịch nhắc tự động`
+      : `Xem trước tin nhắn #do-an-ai & ${scheduledCount} lịch nhắc tự động`;
+    if (isSent) {
+      bannerClass = "status-banner-sent";
+      bannerText =
+        optKey === "c" && opt.dispatchedByAuto
+          ? `Agent đã gửi ${sentTasks.length}/${opt.tasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc${heldTasks.length ? ` · ${heldTasks.length} việc đang giữ lại` : ""}`
+          : `Đã gửi ${sentTasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc tự động`;
+    } else if (isRecalled) {
+      bannerClass = "status-banner-recalled";
+      bannerText = `Đã thu hồi bản gửi & hủy lịch nhắc tự động`;
+    }
+
+    return `
+      <div class="title-row">
+        <div class="title-block">
+          <div class="title-line">
+            <h1>${isSent ? "Đã gửi phân công & đặt lịch nhắc" : isRecalled ? "Đã thu hồi" : "Xác nhận trước khi gửi"}</h1>
+          </div>
+        </div>
+        <div class="action-row">
+          ${
+            !isSent
+              ? `
+            <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Quay lại chỉnh sửa</button>
+            <button class="btn btn-primary btn-sm" data-action="confirm-send" type="button">
+              ${isEmail ? "Gửi Email & đặt lịch nhắc" : "Gửi kênh chat & đặt lịch nhắc"}
+            </button>
+          `
+              : ""
+          }
+        </div>
+      </div>
+
+      <div class="status-banner ${bannerClass}">
+        <strong>${escapeHtml(bannerText)}</strong>
+        ${
+          state.deleteAfterSend && isSent
+            ? `<span class="pill pill-neutral">Đã xóa bản ghi gốc</span>`
+            : ""
+        }
+      </div>
+
+      <div class="result-grid">
+        <div class="result-main">
+          ${renderDeliveryCard(optKey, opt, sentTasks, heldTasks)}
+        </div>
+
+        <div class="result-side">
+          ${renderReminderPreviewCard(sentTasks)}
+
+          <aside class="recovery-panel">
+            <h3>Kiểm soát & Phục hồi</h3>
+            <div class="recovery-actions">
+              ${
+                isSent
+                  ? `<button class="btn btn-danger-outline" data-action="recall-send" type="button">Thu hồi & Hủy lịch nhắc</button>`
+                  : ""
+              }
+              <button class="btn btn-secondary" data-action="back-to-edit" type="button">
+                Chỉnh sửa lại phân công
+              </button>
+              ${
+                isSent && isAllCompleted()
+                  ? `<button class="btn btn-primary" data-action="go-compare" type="button">
+                      So sánh & Chọn A / B / C
+                    </button>`
+                  : isSent && nextOpt
+                  ? `<button class="btn btn-primary" data-action="advance-next" data-opt="${nextOpt}" type="button">
+                      Sang lượt ${getCurrentTurnNumber() + 1} / 3
+                    </button>`
+                  : ""
+              }
+            </div>
+          </aside>
+        </div>
       </div>
     `;
   }
@@ -1703,6 +1927,8 @@
     state.view = "intro";
     state.unlockAll = false;
     state.chosenOption = null;
+    state.deliveryChannel = "email";
+    state.previewReminderIdx = 0;
     state.deleteAfterSend = true;
     state.opts = {
       a: createOptionAState(),
@@ -1812,9 +2038,40 @@
       return;
     }
 
+    if (action === "set-channel") {
+      state.deliveryChannel = btn.dataset.channel;
+      render();
+      return;
+    }
+
+    if (action === "select-reminder-tab") {
+      state.previewReminderIdx = Number(btn.dataset.idx) || 0;
+      render();
+      return;
+    }
+
+    if (action === "copy-summary") {
+      const sentTasks =
+        optKey === "c"
+          ? opt.tasks.filter((t) => t.queue === "auto")
+          : opt.tasks;
+      const text = buildPlainCopyText(sentTasks);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast("Đã sao chép nội dung để dán vào Zalo / Messenger");
+      return;
+    }
+
+    if (action === "sim-reply") {
+      showToast(`Mô phỏng phản hồi thành viên: ${btn.dataset.reply}`);
+      return;
+    }
+
     if (action === "go-preview") {
       opt.step = 3;
       opt.resultMode = "preview";
+      state.previewReminderIdx = 0;
       render();
       return;
     }
@@ -1823,14 +2080,18 @@
       opt.step = 3;
       opt.resultMode = "sent";
       opt.completed = true;
-      showToast("Đã gửi bản phân công vào nhóm chat");
+      showToast(
+        state.deliveryChannel === "email"
+          ? "Đã gửi Email phân công & đặt lịch nhắc"
+          : "Đã gửi lên kênh #do-an-ai & đặt lịch nhắc"
+      );
       render();
       return;
     }
 
     if (action === "recall-send") {
       opt.resultMode = "recalled";
-      showToast("Đã thu hồi tin nhắn");
+      showToast("Đã thu hồi & hủy lịch nhắc tự động");
       render();
       return;
     }
@@ -2141,7 +2402,12 @@
       opt.resultMode = "sent";
       opt.dispatchedByAuto = false;
       opt.completed = true;
-      showToast("Đã gửi bản phân công vào nhóm chat");
+      state.previewReminderIdx = 0;
+      showToast(
+        state.deliveryChannel === "email"
+          ? "Đã gửi Email phân công & đặt lịch nhắc"
+          : "Đã gửi lên kênh #do-an-ai & đặt lịch nhắc"
+      );
       render();
       return;
     }

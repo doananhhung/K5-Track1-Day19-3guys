@@ -9,10 +9,10 @@ const CHOTHOP_DATA = {
   },
 
   members: [
-    { id: "Minh", name: "Minh", role: "Trưởng nhóm (Bạn)", avatarClass: "avatar-minh", initial: "M", flag: "" },
-    { id: "Hùng", name: "Hùng", role: "Backend", avatarClass: "avatar-hung", initial: "H", flag: "" },
-    { id: "Lan", name: "Lan", role: "Frontend", avatarClass: "avatar-lan", initial: "L", flag: "" },
-    { id: "Khánh", name: "Khánh", role: "Testing", avatarClass: "avatar-khanh", initial: "K", flag: "Thi T4" }
+    { id: "Minh", name: "Minh", role: "Trưởng nhóm (Bạn)", email: "minh@nhom.edu.vn", avatarClass: "avatar-minh", initial: "M", flag: "" },
+    { id: "Hùng", name: "Hùng", role: "Backend", email: "hung@nhom.edu.vn", avatarClass: "avatar-hung", initial: "H", flag: "" },
+    { id: "Lan", name: "Lan", role: "Frontend", email: "lan@nhom.edu.vn", avatarClass: "avatar-lan", initial: "L", flag: "" },
+    { id: "Khánh", name: "Khánh", role: "Testing", email: "khanh@nhom.edu.vn", avatarClass: "avatar-khanh", initial: "K", flag: "Thi T4" }
   ],
 
   owners: ["Hùng", "Lan", "Khánh", "Minh", "Chưa chốt (Khánh / Lan)"],
