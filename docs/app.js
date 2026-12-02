@@ -769,6 +769,7 @@
   function renderScreen2B() {
     const opt = state.opts.b;
     const unreviewedCount = opt.tasks.filter((t) => t.specGuessed || t.ownerGuessed).length;
+    const conflictCount = opt.tasks.filter((t) => getKhanhExamConflict(t)).length;
 
     return `
       <div class="title-row">
@@ -780,10 +781,15 @@
                 opt.manualMode
                   ? "Soạn thủ công"
                   : unreviewedCount
-                  ? `Bản nháp · ${unreviewedCount} ô AI suy đoán`
-                  : "Bản nháp · Đã rà soát"
+                  ? `Bản nháp · Chưa gửi · ${unreviewedCount} ô AI suy đoán`
+                  : "Bản nháp · Chưa gửi · Đã rà soát"
               }
             </span>
+            ${
+              conflictCount
+                ? `<span class="pill pill-negative num">${conflictCount} việc trùng lịch thi</span>`
+                : ""
+            }
           </div>
         </div>
         <div class="action-row">
@@ -821,12 +827,15 @@
         <div class="task-stack">
           ${opt.tasks
             .map((task, idx) => {
-              const cardClass = task.ownerGuessed
+              const conflict = getKhanhExamConflict(task);
+              const cardClass = task.ownerGuessed || conflict
                 ? "is-danger"
                 : task.specGuessed
                 ? "is-warning"
                 : "";
-              const badgeHtml = task.ownerGuessed
+              const badgeHtml = conflict
+                ? `<span class="pill pill-negative">Trùng lịch thi</span>`
+                : task.ownerGuessed
                 ? `<span class="pill pill-negative">Độ tin cậy thấp</span>`
                 : task.specGuessed
                 ? `<span class="pill pill-warning">AI đề xuất</span>`
@@ -849,12 +858,12 @@
                     <div class="field-label-row">
                       <label for="b-owner-${task.id}">Người phụ trách</label>
                       ${
-                        task.ownerGuessed
+                        task.ownerGuessed || conflict
                           ? `<button class="source-btn" data-action="b-highlight-source" data-source-id="t4" type="button">Thi T4 [18:05]</button>`
                           : ""
                       }
                     </div>
-                    <select class="select ${task.ownerGuessed ? "field-flag-danger" : ""}" id="b-owner-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="owner">
+                    <select class="select ${task.ownerGuessed || conflict ? "field-flag-danger" : ""}" id="b-owner-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="owner">
                       ${CHOTHOP_DATA.owners
                         .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
                         .join("")}
@@ -863,7 +872,7 @@
 
                   <div class="field">
                     <label for="b-check-${task.id}">Thời gian nhắc deadline</label>
-                    <select class="select ${task.checkGuessed ? "field-flag-warning" : ""}" id="b-check-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="checkIn">
+                    <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : task.checkGuessed ? "field-flag-warning" : ""}" id="b-check-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="checkIn">
                       ${CHOTHOP_DATA.checkSlots
                         .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
                         .join("")}
@@ -872,7 +881,7 @@
 
                   <div class="field">
                     <label for="b-due-${task.id}">Deadline</label>
-                    <select class="select" id="b-due-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="deadline">
+                    <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="b-due-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="deadline">
                       ${CHOTHOP_DATA.deadlines
                         .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
                         .join("")}
@@ -891,6 +900,16 @@
                     <input class="input ${task.specGuessed ? "field-flag-warning" : ""}" id="b-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" data-opt="b" data-task-id="${task.id}" data-field="spec">
                   </div>
                 </div>
+
+                ${
+                  conflict
+                    ? `
+                  <div class="linter-box linter-danger">
+                    <span>${escapeHtml(conflict.message)} · đổi người hoặc dời mốc sang T5</span>
+                  </div>
+                `
+                    : ""
+                }
 
                 ${
                   (task.specGuessed || task.ownerGuessed) && task.chips && task.chips.length

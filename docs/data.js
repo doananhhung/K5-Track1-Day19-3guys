@@ -103,14 +103,16 @@ const CHOTHOP_DATA = {
       ctaContext: "Tạo bản nháp",
       expectationTag: "Bản nháp · Chưa gửi",
       annotation: {
-        expect: "Đối chiếu 3 thẻ nháp với lời họp bên trái, nhận ra ô AI tự suy đoán 'Figma' ở Việc 2 và lịch thi T4 ở Việc 3, dùng chip hoặc gõ sửa rồi bấm chốt.",
+        expect: "Đối chiếu 3 thẻ nháp với lời họp bên trái, nhận ra ô AI tự suy đoán 'Figma' ở Việc 2 và lịch thi T4 ở Việc 3, dùng chip hoặc gõ sửa rồi bấm 'Xem trước & Chốt gửi'. Nếu tự xếp Khánh vào mốc T4, thẻ chuyển đỏ 'Trùng lịch thi' (kiểm tra lại mỗi lần sửa) và màn xem trước nhắc lại, nhưng không chặn gửi.",
         watch: [
           "Có phát hiện AI suy đoán 'Figma' không có trong họp?",
-          "Có bấm badge [14:20] / [24:10] để sáng câu thoại nguồn bên trái?",
-          "Chọn chip nhanh hay tự gõ, hay duyệt luôn mà không sửa?"
+          "Có bấm badge [14:20] / [24:10] / Thi T4 [18:05] để sáng câu thoại nguồn bên trái?",
+          "Chọn chip nhanh hay tự gõ, hay duyệt luôn mà không sửa?",
+          "Nếu đổi mốc của Khánh sang T4: có đọc cảnh báo 'Trùng lịch thi' và sửa lại, hay vẫn bấm gửi?"
         ],
         doNotExplain: [
           "Không nhắc 'ô vàng là AI đoán đấy'.",
+          "Không giải thích nhãn đỏ 'Trùng lịch thi' hay 'Độ tin cậy thấp'.",
           "Không hướng dẫn bấm vào chip gợi ý hay nút 'Soạn thủ công'."
         ]
       }
