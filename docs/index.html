@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ChốtHọp — Micro-Prototypes A / B / C (Nhóm 3guys)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=3">
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
+
 <body>
   <div class="app-frame">
     <!-- Top Bar (48px on tinted frame, no divider to sidebar) -->
@@ -16,14 +20,15 @@
       <div class="top-bar-left">
         <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Mở danh mục">
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5" stroke="currentColor" stroke-width="1.5"
+              stroke-linecap="round" />
           </svg>
         </button>
         <div class="brand-lockup">
           <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <rect x="2" y="3" width="16" height="14" rx="3" stroke="#1b6c80" stroke-width="1.7"/>
-            <path d="M6 8.5H14M6 12H10.5" stroke="#1b6c80" stroke-width="1.7" stroke-linecap="round"/>
-            <circle cx="14" cy="12" r="1.5" fill="#1b6c80"/>
+            <rect x="2" y="3" width="16" height="14" rx="3" stroke="#1b6c80" stroke-width="1.7" />
+            <path d="M6 8.5H14M6 12H10.5" stroke="#1b6c80" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="14" cy="12" r="1.5" fill="#1b6c80" />
           </svg>
           <span class="brand-name">ChốtHọp</span>
         </div>
@@ -43,7 +48,7 @@
       <!-- Sidebar (224px on tinted frame) -->
       <aside class="sidebar" id="sidebar" aria-label="Điều hướng phương án">
         <div class="nav-group">
-          <div class="nav-group-label">Phương án thử nghiệm</div>
+          <div class="nav-group-label" id="sidebarNavLabel">Tiến độ thử nghiệm</div>
           <div class="nav-list" id="sidebarOptNav"></div>
         </div>
 
@@ -83,7 +88,8 @@
   <!-- Mobile Sidebar Backdrop -->
   <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-  <script src="./data.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./data.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
+
 </html>

@@ -5,8 +5,11 @@
   const AUTO_DISPATCH_SECONDS = 45;
 
   const state = {
+    view: "intro", // intro | option | compare
     orderKey: "abc",
     currentOpt: "a",
+    unlockAll: false,
+    chosenOption: null,
     deleteAfterSend: true,
     facilitatorOpen: false,
     mobileMenuOpen: false,
@@ -69,18 +72,38 @@
   function parseQueryParams() {
     const params = new URLSearchParams(window.location.search);
     const order = params.get("order");
+    const opt = params.get("opt");
     if (order && CHOTHOP_DATA.orderPresets[order]) {
       state.orderKey = order;
       state.currentOpt = CHOTHOP_DATA.orderPresets[order].seq[0];
-    }
-    const opt = params.get("opt");
-    if (opt && CHOTHOP_DATA.optionsMeta[opt]) {
+      state.view = "intro";
+      state.unlockAll = false;
+    } else if (opt && CHOTHOP_DATA.optionsMeta[opt]) {
       state.currentOpt = opt;
+      state.view = "option";
+      state.unlockAll = true;
     }
   }
 
   function getSequence() {
     return CHOTHOP_DATA.orderPresets[state.orderKey].seq;
+  }
+
+  function getCurrentTurnNumber() {
+    const idx = getSequence().indexOf(state.currentOpt);
+    return idx === -1 ? 1 : idx + 1;
+  }
+
+  function getCompletedCount() {
+    return ["a", "b", "c"].filter((k) => state.opts[k].completed).length;
+  }
+
+  function isAllCompleted() {
+    return getCompletedCount() === 3;
+  }
+
+  function canBrowseOptions() {
+    return state.unlockAll || isAllCompleted();
   }
 
   function getNextOptionId() {
@@ -141,6 +164,7 @@
       autoTasks.some((t) => Boolean(getKhanhExamConflict(t)));
 
     if (
+      state.view === "option" &&
       state.currentOpt === "c" &&
       optC.step === 2 &&
       !optC.paused &&
@@ -371,6 +395,153 @@
           )
           .join("")}
       </div>
+    `;
+  }
+
+  /* Intro Story Screen — Character & Context Onboarding */
+  function renderIntroScreen() {
+    const lead = CHOTHOP_DATA.members[0];
+    const teammates = CHOTHOP_DATA.members.slice(1);
+
+    return `
+      <div class="intro-head">
+        <h1>Bối cảnh thử nghiệm · Nhóm Đồ án AI</h1>
+        <p class="subtitle">Thứ Hai 20:30 · Buổi họp online 30 phút vừa kết thúc. Thứ Sáu 17:00 cả nhóm gặp Mentor review Build Phase.</p>
+      </div>
+
+      ${renderWeekTimeline([])}
+
+      <div class="intro-grid">
+        <section class="intro-card">
+          <h2>Nhân vật của bạn & Nhóm</h2>
+          <div class="persona-highlight">
+            <span class="avatar ${lead.avatarClass}" aria-hidden="true">${lead.initial}</span>
+            <div>
+              <div class="persona-title">Bạn là ${escapeHtml(lead.name)} · Trưởng nhóm</div>
+              <div class="persona-sub">Phụ trách chốt việc và bám tiến độ tuần 2</div>
+            </div>
+          </div>
+          <ul class="intro-roster">
+            ${teammates
+              .map(
+                (m) => `
+              <li class="roster-row">
+                <div class="roster-person">
+                  <span class="avatar ${m.avatarClass}" aria-hidden="true">${m.initial}</span>
+                  <div>
+                    <div class="roster-name">${escapeHtml(m.name)}</div>
+                    <div class="roster-meta">${escapeHtml(m.role)}</div>
+                  </div>
+                </div>
+                ${m.flag ? `<span class="roster-flag">Thi giữa kỳ T4</span>` : ""}
+              </li>
+            `
+              )
+              .join("")}
+          </ul>
+        </section>
+
+        <section class="intro-card">
+          <h2>Nhiệm vụ của bạn</h2>
+          <ol class="intro-steps">
+            <li><strong>Đọc nhanh cuộc họp</strong> gồm 3 đầu việc chính: API backend, giao diện kết quả và bộ test dữ liệu mẫu.</li>
+            <li><strong>Hoàn tất và gửi bản chốt phân công</strong> rõ người phụ trách, công cụ/đầu ra và thời gian nhắc deadline kịp trước Thứ Sáu 17:00.</li>
+            <li><strong>Trải nghiệm lần lượt đủ 3 phương án (1 → 2 → 3)</strong>, sau đó so sánh và chọn phương án phù hợp nhất.</li>
+          </ol>
+          <div class="intro-card-foot">
+            <span class="roster-meta">Đầu ra cần rõ</span>
+            <div class="chip-row">
+              <span class="pill pill-neutral">1 người nhận</span>
+              <span class="pill pill-neutral">Công cụ / đầu ra</span>
+              <span class="pill pill-neutral">Thời gian nhắc deadline</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="intro-footer">
+        <div class="intro-footer-left">
+          <span class="roster-meta num">3 lượt trải nghiệm · mỗi lượt ~4 phút</span>
+          <button class="text-btn facilitator-trigger" data-action="open-facilitator" type="button">
+            Ghi chú điều phối
+          </button>
+        </div>
+        <button class="btn btn-primary btn-lg" data-action="begin-session" type="button">
+          Bắt đầu lượt 1 / 3
+        </button>
+      </div>
+    `;
+  }
+
+  /* Post-3/3 Comparison & Final Selection Screen */
+  function renderCompareScreen() {
+    const cards = [
+      {
+        id: "a",
+        code: "Option A",
+        tag: "Tự soạn · AI rà lỗi",
+        desc: "Tự chỉnh bảng phân công và chủ động bấm kiểm tra lỗi mơ hồ khi cần."
+      },
+      {
+        id: "b",
+        code: "Option B",
+        tag: "Bản nháp · Cùng sửa",
+        desc: "AI phác nháp song song lời họp, đánh dấu vàng các ô suy đoán để rà và chốt."
+      },
+      {
+        id: "c",
+        code: "Option C",
+        tag: "Agent tự động · Tạm giữ",
+        desc: "Tự xếp hàng gửi có đếm ngược cho việc rõ, tạm giữ riêng mục rủi ro chờ duyệt."
+      }
+    ];
+
+    return `
+      <div class="title-row">
+        <div class="title-block">
+          <div class="title-line">
+            <h1>Chọn phương án phù hợp nhất</h1>
+            <span class="pill pill-positive num">Đã xong 3 / 3</span>
+          </div>
+          <p class="subtitle">Chọn 1 phương án cho tình huống thực tế của nhóm bạn, hoặc mở xem lại bất kỳ phương án nào.</p>
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        ${cards
+          .map((c) => {
+            const isChosen = state.chosenOption === c.id;
+            return `
+            <article class="compare-card ${isChosen ? "is-selected" : ""}">
+              <div class="compare-card-head">
+                <h2>${escapeHtml(c.code)}</h2>
+                <span class="pill ${isChosen ? "pill-positive" : "pill-neutral"}">${escapeHtml(isChosen ? "Đã chọn" : c.tag)}</span>
+              </div>
+              <p class="compare-card-desc">${escapeHtml(c.desc)}</p>
+              <div class="compare-card-actions">
+                <button class="btn ${isChosen ? "btn-accent" : "btn-primary"}" data-action="choose-final-opt" data-opt="${c.id}" type="button">
+                  ${isChosen ? `Đã chọn ${c.code}` : `Chọn ${c.code}`}
+                </button>
+                <button class="btn btn-secondary btn-sm" data-action="switch-opt" data-opt="${c.id}" type="button">
+                  Xem lại ${c.code}
+                </button>
+              </div>
+            </article>
+          `;
+          })
+          .join("")}
+      </div>
+
+      ${
+        state.chosenOption
+          ? `
+        <div class="status-banner status-banner-sent">
+          <strong>Bạn đã chọn ${CHOTHOP_DATA.optionsMeta[state.chosenOption].code} · Sẵn sàng trao đổi với người điều phối.</strong>
+          <button class="btn btn-secondary btn-sm" data-action="reset-all" type="button">Đặt lại cho người thử tiếp theo</button>
+        </div>
+      `
+          : ""
+      }
     `;
   }
 
@@ -1259,13 +1430,15 @@
               Chỉnh sửa lại phân công
             </button>
             ${
-              nextOpt
-                ? `<button class="btn btn-primary" data-action="switch-opt" data-opt="${nextOpt}" type="button">
-                    Sang ${CHOTHOP_DATA.optionsMeta[nextOpt].code}
+              isSent && isAllCompleted()
+                ? `<button class="btn btn-primary" data-action="go-compare" type="button">
+                    So sánh & Chọn A / B / C
                   </button>`
-                : `<button class="btn btn-secondary" data-action="reset-all" type="button">
-                    Đặt lại từ đầu
+                : isSent && nextOpt
+                ? `<button class="btn btn-primary" data-action="advance-next" data-opt="${nextOpt}" type="button">
+                    Sang lượt ${getCurrentTurnNumber() + 1} / 3
                   </button>`
+                : ""
             }
           </div>
         </aside>
@@ -1275,37 +1448,90 @@
 
   function renderSidebarAndTabs() {
     const seq = getSequence();
+    const sidebar = document.getElementById("sidebar");
+    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
     const sidebarNav = document.getElementById("sidebarOptNav");
+    const sidebarNavLabel = document.getElementById("sidebarNavLabel");
     const mobileTabs = document.getElementById("mobileOptTabs");
+    const sheet = document.getElementById("mainSheet");
 
-    sidebarNav.innerHTML = seq
-      .map((optId, idx) => {
-        const meta = CHOTHOP_DATA.optionsMeta[optId];
-        const isActive = state.currentOpt === optId;
-        const isDone = state.opts[optId].completed;
-        return `
-          <button class="nav-item ${isActive ? "active" : ""}" data-action="switch-opt" data-opt="${optId}" type="button">
+    const isIntro = state.view === "intro";
+    sidebar.hidden = isIntro;
+    mobileMenuBtn.hidden = isIntro;
+    mobileTabs.hidden = isIntro;
+    sheet.classList.toggle("is-intro", isIntro);
+
+    if (isIntro) return;
+
+    const unlocked = canBrowseOptions();
+
+    if (unlocked) {
+      sidebarNavLabel.textContent = "Chọn & xem lại A / B / C";
+      sidebarNav.innerHTML =
+        seq
+          .map((optId, idx) => {
+            const meta = CHOTHOP_DATA.optionsMeta[optId];
+            const isActive = state.view === "option" && state.currentOpt === optId;
+            const isDone = state.opts[optId].completed;
+            return `
+              <button class="nav-item ${isActive ? "active" : ""}" data-action="switch-opt" data-opt="${optId}" type="button">
+                <span class="nav-item-main">
+                  <span class="nav-order-tag">${idx + 1}.</span>
+                  <span>${escapeHtml(meta.code)}</span>
+                </span>
+                ${isDone ? `<span class="nav-done-dot" aria-label="Đã xong"></span>` : ""}
+              </button>
+            `;
+          })
+          .join("") +
+        `
+          <button class="nav-item ${state.view === "compare" ? "active" : ""}" data-action="go-compare" type="button">
             <span class="nav-item-main">
-              <span class="nav-order-tag">${idx + 1}.</span>
-              <span>${escapeHtml(meta.code)}</span>
+              <span>So sánh & Chọn</span>
             </span>
-            ${isDone ? `<span class="nav-done-dot" aria-label="Đã thử"></span>` : ""}
           </button>
         `;
-      })
-      .join("");
 
-    mobileTabs.innerHTML = seq
-      .map((optId) => {
-        const meta = CHOTHOP_DATA.optionsMeta[optId];
-        const isActive = state.currentOpt === optId;
-        return `
-          <button class="btn btn-sm ${isActive ? "btn-primary" : "btn-secondary"}" data-action="switch-opt" data-opt="${optId}" type="button">
-            ${escapeHtml(meta.code.replace("Option ", ""))}
+      mobileTabs.innerHTML =
+        seq
+          .map((optId) => {
+            const meta = CHOTHOP_DATA.optionsMeta[optId];
+            const isActive = state.view === "option" && state.currentOpt === optId;
+            return `
+              <button class="btn btn-sm ${isActive ? "btn-primary" : "btn-secondary"}" data-action="switch-opt" data-opt="${optId}" type="button">
+                ${escapeHtml(meta.code.replace("Option ", ""))}
+              </button>
+            `;
+          })
+          .join("") +
+        `
+          <button class="btn btn-sm ${state.view === "compare" ? "btn-primary" : "btn-secondary"}" data-action="go-compare" type="button">
+            Chọn
           </button>
         `;
-      })
-      .join("");
+    } else {
+      const doneCount = getCompletedCount();
+      sidebarNavLabel.textContent = `Tiến độ (${doneCount}/3)`;
+      sidebarNav.innerHTML = seq
+        .map((optId, idx) => {
+          const isCurrent = state.currentOpt === optId;
+          const isDone = state.opts[optId].completed;
+          const statusText = isDone ? "Xong" : isCurrent ? "Đang làm" : "Chưa mở";
+          const rowClass = isCurrent ? "is-current" : isDone ? "is-done" : "";
+          return `
+            <div class="progress-step ${rowClass}" aria-current="${isCurrent ? "step" : "false"}">
+              <span class="nav-item-main">
+                <span class="nav-order-tag">${idx + 1}.</span>
+                <span>Lượt ${idx + 1}</span>
+              </span>
+              <span class="progress-state-label">${statusText}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      mobileTabs.innerHTML = `<span class="mobile-progress-pill num">Lượt ${getCurrentTurnNumber()} / 3</span>`;
+    }
 
     const rosterList = document.getElementById("rosterList");
     rosterList.innerHTML = CHOTHOP_DATA.members
@@ -1327,6 +1553,14 @@
   }
 
   function renderStepBar() {
+    const stepBar = document.getElementById("stepBar");
+    if (state.view !== "option") {
+      stepBar.hidden = true;
+      stepBar.innerHTML = "";
+      return;
+    }
+
+    stepBar.hidden = false;
     const optKey = state.currentOpt;
     const opt = state.opts[optKey];
     const meta = CHOTHOP_DATA.optionsMeta[optKey];
@@ -1337,7 +1571,10 @@
       { id: 3, label: "3. Kết quả" }
     ];
 
-    const stepBar = document.getElementById("stepBar");
+    const rightTag = canBrowseOptions()
+      ? meta.code
+      : `Lượt ${getCurrentTurnNumber()} / 3`;
+
     stepBar.innerHTML = `
       <div class="step-tabs">
         ${steps
@@ -1356,7 +1593,7 @@
           )
           .join("")}
       </div>
-      <span class="step-right-tag">${escapeHtml(meta.code)}</span>
+      <span class="step-right-tag num">${escapeHtml(rightTag)}</span>
     `;
   }
 
@@ -1380,6 +1617,18 @@
           `
             )
             .join("")}
+        </div>
+      </div>
+
+      <div class="fac-block">
+        <h3>Chế độ điều phối</h3>
+        <div class="order-btn-row">
+          <button class="btn btn-sm btn-secondary" data-action="toggle-unlock" type="button">
+            ${state.unlockAll ? "Khóa lại tuần tự 1→2→3" : "Mở khóa nhanh A / B / C"}
+          </button>
+          <button class="btn btn-sm btn-secondary" data-action="go-intro" type="button">
+            Về màn dẫn dắt
+          </button>
         </div>
       </div>
 
@@ -1420,18 +1669,24 @@
     renderSidebarAndTabs();
     renderStepBar();
 
-    const optKey = state.currentOpt;
-    const opt = state.opts[optKey];
     const root = document.getElementById("screenRoot");
 
-    if (opt.step === 1) {
-      root.innerHTML = renderScreen1(optKey);
-    } else if (opt.step === 2) {
-      if (optKey === "a") root.innerHTML = renderScreen2A();
-      else if (optKey === "b") root.innerHTML = renderScreen2B();
-      else root.innerHTML = renderScreen2C();
+    if (state.view === "intro") {
+      root.innerHTML = renderIntroScreen();
+    } else if (state.view === "compare") {
+      root.innerHTML = renderCompareScreen();
     } else {
-      root.innerHTML = renderScreen3(optKey);
+      const optKey = state.currentOpt;
+      const opt = state.opts[optKey];
+      if (opt.step === 1) {
+        root.innerHTML = renderScreen1(optKey);
+      } else if (opt.step === 2) {
+        if (optKey === "a") root.innerHTML = renderScreen2A();
+        else if (optKey === "b") root.innerHTML = renderScreen2B();
+        else root.innerHTML = renderScreen2C();
+      } else {
+        root.innerHTML = renderScreen3(optKey);
+      }
     }
 
     renderFacilitatorDrawer();
@@ -1439,12 +1694,15 @@
 
     const sidebar = document.getElementById("sidebar");
     const sbBackdrop = document.getElementById("sidebarBackdrop");
-    sidebar.classList.toggle("open", state.mobileMenuOpen);
-    sbBackdrop.hidden = !state.mobileMenuOpen;
+    sidebar.classList.toggle("open", state.mobileMenuOpen && state.view !== "intro");
+    sbBackdrop.hidden = !(state.mobileMenuOpen && state.view !== "intro");
   }
 
   function resetAll() {
     stopCountdown();
+    state.view = "intro";
+    state.unlockAll = false;
+    state.chosenOption = null;
     state.deleteAfterSend = true;
     state.opts = {
       a: createOptionAState(),
@@ -1453,7 +1711,7 @@
     };
     state.currentOpt = getSequence()[0];
     state.mobileMenuOpen = false;
-    showToast("Đã đặt lại toàn bộ về màn hình đầu");
+    showToast("Đã đặt lại về màn hình bối cảnh ban đầu");
     render();
   }
 
@@ -1466,9 +1724,69 @@
     const optKey = state.currentOpt;
     const opt = state.opts[optKey];
 
-    if (action === "switch-opt") {
+    if (action === "begin-session") {
+      state.view = "option";
+      state.currentOpt = getSequence()[0];
+      state.opts[state.currentOpt].step = 1;
+      render();
+      return;
+    }
+
+    if (action === "open-facilitator") {
+      state.facilitatorOpen = true;
+      render();
+      return;
+    }
+
+    if (action === "toggle-unlock") {
+      state.unlockAll = !state.unlockAll;
+      state.facilitatorOpen = false;
+      showToast(state.unlockAll ? "Đã mở khóa chuyển tự do A / B / C" : "Đã khóa lại luồng tuần tự 1→2→3");
+      render();
+      return;
+    }
+
+    if (action === "go-intro") {
+      stopCountdown();
+      state.view = "intro";
+      state.facilitatorOpen = false;
+      render();
+      return;
+    }
+
+    if (action === "go-compare") {
+      stopCountdown();
+      if (canBrowseOptions()) {
+        state.view = "compare";
+        state.mobileMenuOpen = false;
+        render();
+      }
+      return;
+    }
+
+    if (action === "choose-final-opt") {
+      state.chosenOption = btn.dataset.opt;
+      showToast(`Đã chọn ${CHOTHOP_DATA.optionsMeta[state.chosenOption].code}`);
+      render();
+      return;
+    }
+
+    if (action === "advance-next") {
+      if (!opt.completed) return;
       stopCountdown();
       state.currentOpt = btn.dataset.opt;
+      state.view = "option";
+      state.opts[state.currentOpt].step = 1;
+      state.mobileMenuOpen = false;
+      render();
+      return;
+    }
+
+    if (action === "switch-opt") {
+      if (!canBrowseOptions()) return;
+      stopCountdown();
+      state.currentOpt = btn.dataset.opt;
+      state.view = "option";
       state.mobileMenuOpen = false;
       render();
       return;
@@ -1533,7 +1851,16 @@
     }
 
     if (action === "set-order") {
+      stopCountdown();
       state.orderKey = btn.dataset.order;
+      state.view = "intro";
+      state.unlockAll = false;
+      state.chosenOption = null;
+      state.opts = {
+        a: createOptionAState(),
+        b: createOptionBState(),
+        c: createOptionCState()
+      };
       state.currentOpt = getSequence()[0];
       state.facilitatorOpen = false;
       showToast(`Đã đặt thứ tự ${CHOTHOP_DATA.orderPresets[state.orderKey].label}`);
