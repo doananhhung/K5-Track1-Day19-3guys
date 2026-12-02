@@ -55,6 +55,10 @@
       paused: false,
       manualAll: false,
       openQuoteTaskId: null,
+      openQuoteSourceId: null,
+      conflictDialogMode: null, // null | "approve-hold" | "send-now" | "resume-auto"
+      conflictDialogTaskId: null,
+      conflictOverrideConfirmed: false,
       history: [],
       resultMode: "sent", // auto-dispatched or manual send
       dispatchedByAuto: false,
@@ -131,12 +135,19 @@
   function syncCountdown() {
     stopCountdown();
     const optC = state.opts.c;
+    const autoTasks = optC.tasks.filter((t) => t.queue === "auto");
+    const hasUnconfirmedConflict =
+      !optC.conflictOverrideConfirmed &&
+      autoTasks.some((t) => Boolean(getKhanhExamConflict(t)));
+
     if (
       state.currentOpt === "c" &&
       optC.step === 2 &&
       !optC.paused &&
       !optC.manualAll &&
-      optC.tasks.some((t) => t.queue === "auto")
+      !optC.conflictDialogMode &&
+      !hasUnconfirmedConflict &&
+      autoTasks.length > 0
     ) {
       countdownInterval = setInterval(() => {
         if (optC.secondsLeft <= 1) {
@@ -173,6 +184,28 @@
 
   function getTranscriptById(id) {
     return CHOTHOP_DATA.transcript.find((item) => item.id === id) || CHOTHOP_DATA.transcript[0];
+  }
+
+  /* Schedule conflict check: Khánh is busy all day Wednesday (thi giữa kỳ cả ngày T4) */
+  function getKhanhExamConflict(task) {
+    if (!task || task.owner !== "Khánh") return null;
+    const checkIsT4 = Boolean(task.checkIn && task.checkIn.startsWith("T4"));
+    const dueIsT4 = Boolean(task.deadline && task.deadline.startsWith("T4"));
+    if (!checkIsT4 && !dueIsT4) return null;
+
+    const slots = [];
+    if (checkIsT4) slots.push(`Nhắc deadline ${task.checkIn}`);
+    if (dueIsT4) slots.push(`Deadline ${task.deadline}`);
+    const slotSummary = slots.join(" · ");
+
+    return {
+      checkIsT4,
+      dueIsT4,
+      slotSummary,
+      message: `Trùng lịch bận: Khánh thi giữa kỳ cả ngày Thứ Tư (${slotSummary})`,
+      sourceId: "t4",
+      sourceTime: "18:05"
+    };
   }
 
   /* Linter logic for Option A — at most 1 consolidated signal per task to avoid visual noise */
@@ -262,18 +295,20 @@
       if (task.checkIn) {
         const dayCode = task.checkIn.split(" ")[0];
         if (byKey[dayCode]) {
+          const isExamConflict = shortOwner === "Khánh" && dayCode === "T4";
           byKey[dayCode].items.push({
-            kind: "check",
-            text: `Nhắc · ${shortOwner}`
+            kind: isExamConflict ? "exam" : "check",
+            text: `${isExamConflict ? "Trùng nhắc · " : "Nhắc · "}${shortOwner}`
           });
         }
       }
       if (task.deadline) {
         const dayCode = task.deadline.split(" ")[0];
         if (byKey[dayCode]) {
+          const isExamConflict = shortOwner === "Khánh" && dayCode === "T4";
           byKey[dayCode].items.push({
-            kind: "due",
-            text: `Hạn · ${shortOwner}`
+            kind: isExamConflict ? "exam" : "due",
+            text: `${isExamConflict ? "Trùng hạn · " : "Hạn · "}${shortOwner}`
           });
         }
       }
@@ -718,14 +753,22 @@
     const opt = state.opts.c;
     const autoTasks = opt.tasks.filter((t) => t.queue === "auto");
     const holdTasks = opt.tasks.filter((t) => t.queue === "hold");
+    const conflictingAutoTasks = autoTasks.filter((t) => Boolean(getKhanhExamConflict(t)));
+    const hasBlockedAutoConflict = conflictingAutoTasks.length > 0 && !opt.conflictOverrideConfirmed;
 
     return `
       <div class="title-row">
         <div class="title-block">
           <div class="title-line">
             <h1>Phân công tuần 2</h1>
-            <span class="pill ${opt.manualAll ? "pill-neutral" : "pill-positive"}">
-              ${opt.manualAll ? "Duyệt tay toàn bộ" : "Agent tự động"}
+            <span class="pill ${opt.manualAll ? "pill-neutral" : conflictingAutoTasks.length ? "pill-negative" : "pill-positive"}">
+              ${
+                opt.manualAll
+                  ? "Duyệt tay toàn bộ"
+                  : conflictingAutoTasks.length
+                  ? `${conflictingAutoTasks.length} việc trùng lịch T4`
+                  : "Agent tự động"
+              }
             </span>
           </div>
         </div>
@@ -749,20 +792,28 @@
       ${
         !opt.manualAll
           ? `
-        <div class="agent-bar ${opt.paused ? "is-paused" : ""}">
+        <div class="agent-bar ${hasBlockedAutoConflict ? "is-conflict" : opt.paused ? "is-paused" : ""}">
           <div class="agent-bar-left">
             <span class="countdown-box" id="agentCountdownValue">
-              ${opt.paused ? "Đã tạm dừng" : formatCountdown(opt.secondsLeft)}
+              ${
+                hasBlockedAutoConflict
+                  ? "Chặn tự gửi"
+                  : opt.paused
+                  ? "Đã tạm dừng"
+                  : formatCountdown(opt.secondsLeft)
+              }
             </span>
             <strong>${
-              opt.paused
+              hasBlockedAutoConflict
+                ? `Phát hiện việc giao Khánh trùng lịch thi Thứ Tư · Agent đã khóa tự gửi để chờ bạn xác nhận`
+                : opt.paused
                 ? `Đã dừng tự gửi · ${autoTasks.length} việc sẵn sàng, ${holdTasks.length} tạm giữ`
                 : `Tự gửi ${autoTasks.length} việc & cài lịch nhắc · ${holdTasks.length} việc đang tạm giữ`
             }</strong>
           </div>
           <div class="action-row">
-            <button class="btn ${opt.paused ? "btn-accent" : "btn-danger-outline"} btn-sm" data-action="c-toggle-pause" type="button">
-              ${opt.paused ? "Tiếp tục đếm ngược" : "Tạm dừng gửi"}
+            <button class="btn ${opt.paused || hasBlockedAutoConflict ? "btn-accent" : "btn-danger-outline"} btn-sm" data-action="c-toggle-pause" type="button">
+              ${opt.paused || hasBlockedAutoConflict ? "Tiếp tục đếm ngược" : "Tạm dừng gửi"}
             </button>
           </div>
         </div>
@@ -796,28 +847,135 @@
       `
           : ""
       }
+
+      ${opt.conflictDialogMode ? renderOptionCConflictModal(opt, conflictingAutoTasks) : ""}
+    `;
+  }
+
+  function renderOptionCConflictModal(opt, conflictingAutoTasks) {
+    const mode = opt.conflictDialogMode;
+    let targetTasks = conflictingAutoTasks;
+    if (mode === "approve-hold" && opt.conflictDialogTaskId) {
+      const heldTask = opt.tasks.find((t) => t.id === opt.conflictDialogTaskId);
+      targetTasks = heldTask ? [heldTask] : [];
+    }
+    if (!targetTasks.length) return "";
+
+    const examQuote = getTranscriptById("t4");
+    const headingText =
+      mode === "approve-hold"
+        ? "Cảnh báo trùng lịch trước khi đưa lên hàng gửi"
+        : mode === "resume-auto"
+        ? "Cảnh báo trùng lịch trước khi bật lại tự gửi"
+        : "Cảnh báo trùng lịch trước khi đẩy phân công";
+
+    const leadText =
+      mode === "approve-hold"
+        ? "Đầu việc này đang giao cho Khánh vào ngày Thứ Tư — ngày Khánh đã báo bận thi giữa kỳ cả ngày:"
+        : mode === "resume-auto"
+        ? "Hàng chờ tự động đang chứa đầu việc giao cho Khánh vào ngày Thứ Tư (Khánh bận thi cả ngày):"
+        : "Trước khi đẩy lên nhóm chat, hệ thống phát hiện đầu việc giao cho Khánh trùng ngày bận cả ngày Thứ Tư:";
+
+    return `
+      <div class="conflict-modal-backdrop" data-action="c-backdrop-close" role="presentation">
+        <section class="conflict-modal" role="alertdialog" aria-modal="true" aria-labelledby="conflictModalTitle">
+          <div class="conflict-modal-head">
+            <div class="title-line">
+              <h2 id="conflictModalTitle">${escapeHtml(headingText)}</h2>
+              <span class="pill pill-negative">Khánh bận cả ngày T4</span>
+            </div>
+          </div>
+
+          <div class="conflict-modal-body">
+            <p class="conflict-lead">${escapeHtml(leadText)}</p>
+
+            <div class="conflict-task-list">
+              ${targetTasks
+                .map((t) => {
+                  const c = getKhanhExamConflict(t);
+                  return `
+                    <div class="conflict-task-item">
+                      <div class="chat-task-top">
+                        <strong>${escapeHtml(t.title)}</strong>
+                        <span class="pill pill-negative">${escapeHtml(c ? c.slotSummary : "Thứ Tư")}</span>
+                      </div>
+                      <div class="roster-meta">Người nhận: <strong>${escapeHtml(t.owner)}</strong> · Mô tả: ${escapeHtml(t.spec || "—")}</div>
+                    </div>
+                  `;
+                })
+                .join("")}
+            </div>
+
+            <div class="quote-drawer">
+              <span class="mono">[${examQuote.time}]</span>
+              <strong>${escapeHtml(examQuote.speaker)}:</strong> "${escapeHtml(examQuote.text)}"
+            </div>
+          </div>
+
+          <div class="conflict-modal-actions">
+            ${
+              mode === "approve-hold"
+                ? `
+              <button class="btn btn-primary btn-sm" data-action="c-close-conflict-dialog" type="button">
+                Quay lại đổi lịch / người nhận
+              </button>
+              <button class="btn btn-danger-outline btn-sm" data-action="c-confirm-approve-hold" type="button">
+                Vẫn đưa lên hàng gửi
+              </button>
+            `
+                : `
+              <button class="btn btn-primary btn-sm" data-action="c-resolve-conflict" type="button">
+                Quay lại đổi lịch / người nhận
+              </button>
+              <button class="btn btn-secondary btn-sm" data-action="c-hold-conflicting" type="button">
+                Chuyển về Tạm giữ
+              </button>
+              <button class="btn btn-danger-outline btn-sm" data-action="${
+                mode === "resume-auto" ? "c-confirm-force-resume" : "c-confirm-force-send"
+              }" type="button">
+                ${mode === "resume-auto" ? "Vẫn bật tự gửi" : "Vẫn đẩy lên nhóm chat"}
+              </button>
+            `
+            }
+          </div>
+        </section>
+      </div>
     `;
   }
 
   function renderOptionCAutoRow(task, opt) {
-    const pillClass =
-      task.confidence === "high"
-        ? "pill-positive"
-        : task.confidence === "medium"
-        ? "pill-warning"
-        : "pill-neutral";
-    const quoteObj = opt.openQuoteTaskId === task.id ? getTranscriptById(task.sourceId) : null;
+    const conflict = getKhanhExamConflict(task);
+    const pillClass = conflict
+      ? "pill-negative"
+      : task.confidence === "high"
+      ? "pill-positive"
+      : task.confidence === "medium"
+      ? "pill-warning"
+      : "pill-neutral";
+    const badgeLabel = conflict ? "Trùng lịch T4" : task.badge;
+    const rowStateClass = conflict
+      ? "is-danger"
+      : task.confidence === "medium"
+      ? "is-warning"
+      : "";
+    const activeSourceId =
+      opt.openQuoteTaskId === task.id ? opt.openQuoteSourceId || task.sourceId : null;
+    const quoteObj = activeSourceId ? getTranscriptById(activeSourceId) : null;
 
     return `
-      <article class="queue-row ${task.confidence === "medium" ? "is-warning" : ""}">
+      <article class="queue-row ${rowStateClass}" id="c-row-${task.id}">
         <div class="queue-row-top">
           <div class="queue-summary">
             <h3>${escapeHtml(task.title)}</h3>
-            <span class="pill ${pillClass}">${escapeHtml(task.badge)}</span>
-            ${task.note ? `<span class="roster-meta">${escapeHtml(task.note)}</span>` : ""}
+            <span class="pill ${pillClass}">${escapeHtml(badgeLabel)}</span>
+            ${
+              !conflict && task.note
+                ? `<span class="roster-meta">${escapeHtml(task.note)}</span>`
+                : ""
+            }
           </div>
           <div class="action-row">
-            <button class="source-btn ${opt.openQuoteTaskId === task.id ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" type="button">
+            <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === task.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
               [${task.sourceTime}]
             </button>
             <button class="btn btn-secondary btn-sm" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">
@@ -837,7 +995,7 @@
           <div class="task-fields">
             <div class="field">
               <label for="c-owner-${task.id}">Người phụ trách</label>
-              <select class="select" id="c-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
+              <select class="select ${conflict ? "field-flag-danger" : ""}" id="c-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
                 ${CHOTHOP_DATA.owners
                   .filter((o) => !o.includes("Chưa chốt"))
                   .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
@@ -846,7 +1004,7 @@
             </div>
             <div class="field">
               <label for="c-check-${task.id}">Thời gian nhắc deadline</label>
-              <select class="select" id="c-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
+              <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : ""}" id="c-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
                 ${CHOTHOP_DATA.checkSlots
                   .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Không nhắc —"}</option>`)
                   .join("")}
@@ -854,7 +1012,7 @@
             </div>
             <div class="field">
               <label for="c-due-${task.id}">Deadline</label>
-              <select class="select" id="c-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
+              <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="c-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
                 ${CHOTHOP_DATA.deadlines
                   .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
                   .join("")}
@@ -881,6 +1039,24 @@
         }
 
         ${
+          conflict
+            ? `
+          <div class="linter-box linter-danger">
+            <span>${escapeHtml(conflict.message)}</span>
+            <div class="linter-actions">
+              <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === conflict.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
+              ${
+                !task.editing
+                  ? `<button class="text-btn" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">Đổi lịch</button>`
+                  : ""
+              }
+            </div>
+          </div>
+        `
+            : ""
+        }
+
+        ${
           quoteObj
             ? `<div class="quote-drawer"><span class="mono">[${quoteObj.time}]</span> <strong>${escapeHtml(quoteObj.speaker)}:</strong> "${escapeHtml(quoteObj.text)}"</div>`
             : ""
@@ -890,19 +1066,22 @@
   }
 
   function renderOptionCHoldCard(task, opt) {
-    const quoteObj = opt.openQuoteTaskId === task.id ? getTranscriptById(task.sourceId) : null;
+    const conflict = getKhanhExamConflict(task);
+    const activeSourceId =
+      opt.openQuoteTaskId === task.id ? opt.openQuoteSourceId || task.sourceId : null;
+    const quoteObj = activeSourceId ? getTranscriptById(activeSourceId) : null;
     const ownerReady = task.owner && !task.owner.includes("Chưa chốt");
 
     return `
-      <article class="hold-card">
+      <article class="hold-card" id="c-hold-${task.id}">
         <div class="queue-row-top">
           <div class="queue-summary">
             <h3>${escapeHtml(task.title)}</h3>
-            <span class="pill pill-negative">Không tự gửi</span>
+            <span class="pill pill-negative">${conflict ? "Trùng lịch T4" : "Không tự gửi"}</span>
             <span class="roster-meta">${escapeHtml(task.note)}</span>
           </div>
           <div class="action-row">
-            <button class="source-btn ${opt.openQuoteTaskId === task.id ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" type="button">
+            <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === task.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
               [${task.sourceTime}]
             </button>
           </div>
@@ -911,7 +1090,7 @@
         <div class="task-fields">
           <div class="field field-span-2">
             <label for="c-hold-owner-${task.id}">Chọn 1 người phụ trách</label>
-            <select class="select ${ownerReady ? "" : "field-flag-danger"}" id="c-hold-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
+            <select class="select ${!ownerReady || conflict ? "field-flag-danger" : ""}" id="c-hold-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
               ${CHOTHOP_DATA.owners
                 .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
                 .join("")}
@@ -919,7 +1098,7 @@
           </div>
           <div class="field">
             <label for="c-hold-check-${task.id}">Thời gian nhắc deadline</label>
-            <select class="select" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
+            <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : ""}" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
               ${CHOTHOP_DATA.checkSlots
                 .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
                 .join("")}
@@ -927,7 +1106,7 @@
           </div>
           <div class="field">
             <label for="c-hold-due-${task.id}">Deadline</label>
-            <select class="select" id="c-hold-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
+            <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="c-hold-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
               ${CHOTHOP_DATA.deadlines
                 .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
                 .join("")}
@@ -936,14 +1115,27 @@
         </div>
 
         ${
+          conflict
+            ? `
+          <div class="linter-box linter-danger">
+            <span>${escapeHtml(conflict.message)}</span>
+            <div class="linter-actions">
+              <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === conflict.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
+            </div>
+          </div>
+        `
+            : ""
+        }
+
+        ${
           quoteObj
             ? `<div class="quote-drawer"><span class="mono">[${quoteObj.time}]</span> <strong>${escapeHtml(quoteObj.speaker)}:</strong> "${escapeHtml(quoteObj.text)}"</div>`
             : ""
         }
 
         <div class="action-row">
-          <button class="btn btn-primary btn-sm" data-action="c-approve-hold" data-task-id="${task.id}" type="button" ${ownerReady ? "" : "disabled"}>
-            Duyệt vào hàng gửi
+          <button class="btn ${conflict ? "btn-danger-outline" : "btn-primary"} btn-sm" data-action="c-approve-hold" data-task-id="${task.id}" type="button" ${ownerReady ? "" : "disabled"}>
+            ${conflict ? "Đưa vào hàng gửi (Trùng lịch T4)" : "Duyệt vào hàng gửi"}
           </button>
           <button class="text-btn" data-action="c-skip-hold" data-task-id="${task.id}" type="button">
             Bỏ qua việc này
@@ -1019,11 +1211,16 @@
           <div class="chat-preview-body">
             ${sentTasks
               .map(
-                (t, idx) => `
+                (t, idx) => {
+                  const sentConflict = getKhanhExamConflict(t);
+                  return `
               <div class="chat-task-item">
                 <div class="chat-task-top">
                   <strong>${idx + 1}. ${escapeHtml(t.title)}</strong>
-                  <span class="pill ${t.owner.includes("Chưa chốt") ? "pill-negative" : "pill-neutral"}">${escapeHtml(t.owner)}</span>
+                  <div class="action-row">
+                    ${sentConflict ? `<span class="pill pill-warning">Giao vào T4 (Khánh thi)</span>` : ""}
+                    <span class="pill ${t.owner.includes("Chưa chốt") ? "pill-negative" : "pill-neutral"}">${escapeHtml(t.owner)}</span>
+                  </div>
                 </div>
                 <div>${escapeHtml(t.spec || "—")}</div>
                 <div class="chat-task-meta num">
@@ -1032,7 +1229,8 @@
                   ${t.duration ? `<span>Thời lượng: <strong>${escapeHtml(t.duration)}</strong></span>` : ""}
                 </div>
               </div>
-            `
+            `;
+                }
               )
               .join("")}
 
@@ -1454,8 +1652,38 @@
     }
 
     /* Option C Actions */
+    if (action === "c-backdrop-close") {
+      if (e.target === btn) {
+        opt.conflictDialogMode = null;
+        opt.conflictDialogTaskId = null;
+        render();
+      }
+      return;
+    }
+
+    if (action === "c-close-conflict-dialog") {
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
+      render();
+      return;
+    }
+
     if (action === "c-toggle-pause") {
-      opt.paused = !opt.paused;
+      const conflicting = opt.tasks.filter((t) => t.queue === "auto" && getKhanhExamConflict(t));
+      const blockedByConflict = conflicting.length > 0 && !opt.conflictOverrideConfirmed;
+      if (opt.paused || blockedByConflict) {
+        if (blockedByConflict) {
+          stopCountdown();
+          opt.paused = true;
+          opt.conflictDialogMode = "resume-auto";
+          opt.conflictDialogTaskId = null;
+          render();
+          return;
+        }
+        opt.paused = false;
+      } else {
+        opt.paused = true;
+      }
       render();
       return;
     }
@@ -1464,6 +1692,7 @@
       stopCountdown();
       opt.manualAll = true;
       opt.paused = true;
+      opt.conflictDialogMode = null;
       showToast("Đã tắt tự gửi · chuyển sang duyệt tay");
       render();
       return;
@@ -1471,7 +1700,14 @@
 
     if (action === "c-toggle-quote") {
       const tid = btn.dataset.taskId;
-      opt.openQuoteTaskId = opt.openQuoteTaskId === tid ? null : tid;
+      const sid = btn.dataset.sourceId || null;
+      if (opt.openQuoteTaskId === tid && opt.openQuoteSourceId === sid) {
+        opt.openQuoteTaskId = null;
+        opt.openQuoteSourceId = null;
+      } else {
+        opt.openQuoteTaskId = tid;
+        opt.openQuoteSourceId = sid;
+      }
       render();
       return;
     }
@@ -1481,10 +1717,18 @@
       if (task) {
         if (!task.editing) opt.paused = true;
         task.editing = !task.editing;
-        if (!task.editing && task.confidence === "medium") {
-          task.confidence = "high";
-          task.badge = "Đã chỉnh";
-          task.note = "";
+        if (!task.editing) {
+          const conflict = getKhanhExamConflict(task);
+          if (conflict) {
+            opt.paused = true;
+            opt.conflictOverrideConfirmed = false;
+            task.badge = "Trùng lịch T4";
+            task.note = "Đang giao Khánh vào ngày thi giữa kỳ T4";
+          } else if (task.confidence === "medium" || task.badge === "Trùng lịch T4") {
+            task.confidence = "high";
+            task.badge = "Đã chỉnh";
+            task.note = "";
+          }
         }
       }
       render();
@@ -1496,21 +1740,52 @@
       const task = opt.tasks.find((t) => t.id === btn.dataset.taskId);
       if (task) {
         task.queue = "hold";
-        task.note = "Bạn đã tạm giữ để kiểm tra lại";
+        task.editing = false;
+        task.note = getKhanhExamConflict(task)
+          ? "Tạm giữ do trùng lịch thi giữa kỳ Thứ Tư của Khánh"
+          : "Bạn đã tạm giữ để kiểm tra lại";
       }
       render();
       return;
     }
 
     if (action === "c-approve-hold") {
-      pushHistory("c");
       const task = opt.tasks.find((t) => t.id === btn.dataset.taskId);
       if (task && !task.owner.includes("Chưa chốt")) {
+        const conflict = getKhanhExamConflict(task);
+        if (conflict) {
+          stopCountdown();
+          opt.paused = true;
+          opt.conflictDialogMode = "approve-hold";
+          opt.conflictDialogTaskId = task.id;
+          render();
+          return;
+        }
+        pushHistory("c");
         task.queue = "auto";
         task.confidence = "high";
         task.badge = "Bạn đã chốt";
         task.note = "";
       }
+      render();
+      return;
+    }
+
+    if (action === "c-confirm-approve-hold") {
+      const task = opt.tasks.find((t) => t.id === opt.conflictDialogTaskId);
+      if (task && !task.owner.includes("Chưa chốt")) {
+        pushHistory("c");
+        stopCountdown();
+        opt.paused = true;
+        opt.conflictOverrideConfirmed = false;
+        task.queue = "auto";
+        task.confidence = "low";
+        task.badge = "Trùng lịch T4";
+        task.note = "Đang giao Khánh vào ngày thi giữa kỳ T4";
+        showToast("Đã đưa lên hàng gửi · Tự động khóa đếm ngược do trùng lịch T4");
+      }
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
       render();
       return;
     }
@@ -1524,12 +1799,78 @@
     }
 
     if (action === "c-send-now") {
+      const conflicting = opt.tasks.filter((t) => t.queue === "auto" && getKhanhExamConflict(t));
+      if (conflicting.length > 0) {
+        stopCountdown();
+        opt.paused = true;
+        opt.conflictDialogMode = "send-now";
+        opt.conflictDialogTaskId = null;
+        render();
+        return;
+      }
       stopCountdown();
+      opt.conflictDialogMode = null;
       opt.step = 3;
       opt.resultMode = "sent";
       opt.dispatchedByAuto = false;
       opt.completed = true;
       showToast("Đã gửi bản phân công vào nhóm chat");
+      render();
+      return;
+    }
+
+    if (action === "c-resolve-conflict") {
+      const firstConflict = opt.tasks.find((t) => t.queue === "auto" && getKhanhExamConflict(t));
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
+      opt.paused = true;
+      if (firstConflict) {
+        firstConflict.editing = true;
+      }
+      render();
+      if (firstConflict) {
+        const rowEl = document.getElementById(`c-row-${firstConflict.id}`);
+        if (rowEl) rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+
+    if (action === "c-hold-conflicting") {
+      pushHistory("c");
+      opt.tasks.forEach((t) => {
+        if (t.queue === "auto" && getKhanhExamConflict(t)) {
+          t.queue = "hold";
+          t.editing = false;
+          t.note = "Tạm giữ do trùng lịch thi giữa kỳ Thứ Tư của Khánh";
+        }
+      });
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
+      showToast("Đã chuyển việc trùng lịch về mục Tạm giữ");
+      render();
+      return;
+    }
+
+    if (action === "c-confirm-force-resume") {
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
+      opt.conflictOverrideConfirmed = true;
+      opt.paused = false;
+      showToast("Đã bật lại đếm ngược theo xác nhận của bạn");
+      render();
+      return;
+    }
+
+    if (action === "c-confirm-force-send") {
+      stopCountdown();
+      opt.conflictDialogMode = null;
+      opt.conflictDialogTaskId = null;
+      opt.conflictOverrideConfirmed = true;
+      opt.step = 3;
+      opt.resultMode = "sent";
+      opt.dispatchedByAuto = false;
+      opt.completed = true;
+      showToast("Đã xác nhận đẩy bản phân công vào nhóm chat");
       render();
       return;
     }
@@ -1559,6 +1900,18 @@
     }
     if (optKey === "c") {
       opt.paused = true;
+      opt.conflictOverrideConfirmed = false;
+      if (task.queue === "auto") {
+        const conflict = getKhanhExamConflict(task);
+        if (conflict) {
+          task.badge = "Trùng lịch T4";
+          task.note = "Đang giao Khánh vào ngày thi giữa kỳ T4";
+        } else if (task.badge === "Trùng lịch T4" || task.confidence === "medium") {
+          task.confidence = "high";
+          task.badge = "Đã chỉnh";
+          task.note = "";
+        }
+      }
     }
 
     render();
@@ -1600,9 +1953,15 @@
       e.preventDefault();
       state.facilitatorOpen = !state.facilitatorOpen;
       render();
-    } else if (e.key === "Escape" && state.facilitatorOpen) {
-      state.facilitatorOpen = false;
-      render();
+    } else if (e.key === "Escape") {
+      if (state.opts.c.conflictDialogMode) {
+        state.opts.c.conflictDialogMode = null;
+        state.opts.c.conflictDialogTaskId = null;
+        render();
+      } else if (state.facilitatorOpen) {
+        state.facilitatorOpen = false;
+        render();
+      }
     }
   });
 
