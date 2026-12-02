@@ -841,8 +841,20 @@ textarea {
 .d3 { animation-delay: 145ms; }
 
 @keyframes monoScan {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 180% 0;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    background-position: -180% 0;
+    opacity: 0;
+  }
 }
 
 .scanning {
@@ -854,9 +866,11 @@ textarea {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(105deg, transparent 25%, rgba(13, 13, 13, 0.055) 50%, transparent 75%);
-  background-size: 200% 100%;
-  animation: monoScan 580ms var(--ease) 1;
+  background: linear-gradient(105deg, transparent 30%, rgba(13, 13, 13, 0.05) 50%, transparent 70%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: monoScan 560ms var(--ease) 1 forwards;
   pointer-events: none;
 }
 
@@ -2155,5 +2169,9 @@ textarea {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .scanning::after {
+    display: none;
   }
 }

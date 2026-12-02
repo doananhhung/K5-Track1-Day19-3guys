@@ -13,6 +13,7 @@
     deleteAfterSend: true,
     facilitatorOpen: false,
     toastTimer: null,
+    scanCleanupTimer: null,
     lastRouteKey: "",
     topTabMode: "",
     scanPulse: false,
@@ -2201,6 +2202,14 @@
 
     if (state.scanPulse) {
       state.scanPulse = false;
+      if (state.scanCleanupTimer) {
+        clearTimeout(state.scanCleanupTimer);
+      }
+      state.scanCleanupTimer = window.setTimeout(() => {
+        const stage = document.getElementById("splitStage");
+        if (stage) stage.classList.remove("scanning");
+        state.scanCleanupTimer = null;
+      }, 600);
     }
 
     requestAnimationFrame(syncHairlineBars);
