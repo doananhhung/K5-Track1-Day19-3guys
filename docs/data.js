@@ -284,7 +284,7 @@ const CHOTHOP_DATA = {
         queue: "auto",
         confidence: "medium",
         badge: "AI suy đoán",
-        note: "Tự điền 'Code React' & mốc check T4 20:00",
+        note: "Tự điền 'Code React' & nhắc deadline T4 20:00",
         editing: false
       },
       {

@@ -212,7 +212,7 @@
     }
 
     if (!task.checkIn) {
-      reasons.push("thiếu mốc check giữa kỳ");
+      reasons.push("thiếu thời gian nhắc deadline");
     }
 
     if (!reasons.length) return [];
@@ -264,7 +264,7 @@
         if (byKey[dayCode]) {
           byKey[dayCode].items.push({
             kind: "check",
-            text: `Check · ${shortOwner}`
+            text: `Nhắc · ${shortOwner}`
           });
         }
       }
@@ -284,7 +284,7 @@
         <div class="timeline-head">
           <span class="timeline-title">Trục tiến độ tuần 2</span>
           <div class="timeline-legend">
-            <span class="legend-item"><span class="legend-dot legend-dot-check"></span>Check giữa kỳ</span>
+            <span class="legend-item"><span class="legend-dot legend-dot-check"></span>Thời gian nhắc deadline</span>
             <span class="legend-item"><span class="legend-dot legend-dot-due"></span>Deadline</span>
             <span class="legend-item"><span class="legend-dot legend-dot-exam"></span>Lịch bận</span>
           </div>
@@ -502,7 +502,7 @@
                 </div>
 
                 <div class="field">
-                  <label for="a-check-${task.id}">Check giữa kỳ</label>
+                  <label for="a-check-${task.id}">Thời gian nhắc deadline</label>
                   <select class="select ${opt.linterActive && !task.checkIn ? "field-flag-warning" : ""}" id="a-check-${task.id}" data-opt="a" data-task-id="${task.id}" data-field="checkIn">
                     ${CHOTHOP_DATA.checkSlots
                       .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
@@ -654,7 +654,7 @@
                   </div>
 
                   <div class="field">
-                    <label for="b-check-${task.id}">Check giữa kỳ</label>
+                    <label for="b-check-${task.id}">Thời gian nhắc deadline</label>
                     <select class="select ${task.checkGuessed ? "field-flag-warning" : ""}" id="b-check-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="checkIn">
                       ${CHOTHOP_DATA.checkSlots
                         .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
@@ -774,7 +774,7 @@
 
       <section class="queue-section">
         <div class="queue-head">
-          <h2>${opt.manualAll ? `Danh sách chờ duyệt tay (${autoTasks.length})` : `Tự gửi & Nhắc giữa kỳ (${autoTasks.length})`}</h2>
+          <h2>${opt.manualAll ? `Danh sách chờ duyệt tay (${autoTasks.length})` : `Tự gửi & Nhắc deadline (${autoTasks.length})`}</h2>
         </div>
 
         ${
@@ -845,7 +845,7 @@
               </select>
             </div>
             <div class="field">
-              <label for="c-check-${task.id}">Nhắc giữa kỳ</label>
+              <label for="c-check-${task.id}">Thời gian nhắc deadline</label>
               <select class="select" id="c-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
                 ${CHOTHOP_DATA.checkSlots
                   .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Không nhắc —"}</option>`)
@@ -874,7 +874,7 @@
           <div class="queue-meta-strip">
             <span>Người nhận: <strong>${escapeHtml(task.owner)}</strong></span>
             <span>Công cụ / đầu ra: <strong>${escapeHtml(task.spec)}</strong></span>
-            <span class="num">Nhắc: <strong>${escapeHtml(task.checkIn || "—")}</strong></span>
+            <span class="num">Thời gian nhắc deadline: <strong>${escapeHtml(task.checkIn || "—")}</strong></span>
             <span class="num">Hạn: <strong>${escapeHtml(task.deadline)}</strong></span>
           </div>
         `
@@ -918,7 +918,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="c-hold-check-${task.id}">Nhắc giữa kỳ</label>
+            <label for="c-hold-check-${task.id}">Thời gian nhắc deadline</label>
             <select class="select" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
               ${CHOTHOP_DATA.checkSlots
                 .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
@@ -1027,7 +1027,7 @@
                 </div>
                 <div>${escapeHtml(t.spec || "—")}</div>
                 <div class="chat-task-meta num">
-                  <span>Check giữa kỳ: <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
+                  <span>Thời gian nhắc deadline: <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
                   <span>Deadline: <strong>${escapeHtml(t.deadline)}</strong></span>
                   ${t.duration ? `<span>Thời lượng: <strong>${escapeHtml(t.duration)}</strong></span>` : ""}
                 </div>
