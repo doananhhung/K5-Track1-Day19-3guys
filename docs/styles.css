@@ -1822,7 +1822,6 @@ textarea {
    Compare Screen (3-Column Swiss Architectural Hairline Grid)
    ========================================================================== */
 .compare-cols {
-  flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--rule);
@@ -1869,6 +1868,7 @@ textarea {
 .compare-desc {
   margin: 0;
   font-size: 15px;
+  line-height: 1.58;
   color: var(--muted);
   flex: 1;
 }
@@ -1878,7 +1878,8 @@ textarea {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding-top: 14px;
+  margin-top: 4px;
+  padding-top: 16px;
   border-top: 1px solid var(--rule);
 }
 
