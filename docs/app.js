@@ -374,6 +374,8 @@
         <p class="subtitle">Thứ Hai 20:30 · Buổi họp online 30 phút vừa kết thúc. Thứ Sáu 17:00 cả nhóm gặp Mentor review Build Phase.</p>
       </div>
 
+      ${renderWeekTimeline([])}
+
       <div class="intro-grid">
         <section class="intro-card">
           <h2>Nhân vật của bạn & Nhóm</h2>
@@ -411,6 +413,14 @@
             <li><strong>Hoàn tất và gửi bản chốt phân công</strong> rõ người phụ trách, công cụ/đầu ra và thời gian nhắc deadline kịp trước Thứ Sáu 17:00.</li>
             <li><strong>Trải nghiệm lần lượt đủ 3 phương án (1 → 2 → 3)</strong>, sau đó so sánh và chọn phương án phù hợp nhất.</li>
           </ol>
+          <div class="intro-card-foot">
+            <span class="roster-meta">Đầu ra cần rõ</span>
+            <div class="chip-row">
+              <span class="pill pill-neutral">1 người nhận</span>
+              <span class="pill pill-neutral">Công cụ / đầu ra</span>
+              <span class="pill pill-neutral">Thời gian nhắc deadline</span>
+            </div>
+          </div>
         </section>
       </div>
 

@@ -1353,9 +1353,9 @@ h3 {
 }
 
 .sheet.is-intro .sheet-inner {
-  max-width: 860px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 28px 28px 32px;
+  padding: 36px 40px 40px;
 }
 
 .intro-head {
@@ -1366,51 +1366,84 @@ h3 {
 }
 
 .intro-head h1 {
-  font-size: 24px;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.intro-head .subtitle {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.sheet.is-intro .timeline-card {
+  padding: 18px 22px;
+  margin-bottom: 24px;
+}
+
+.sheet.is-intro .timeline-title {
+  font-size: 14px;
+}
+
+.sheet.is-intro .week-day {
+  padding: 12px 14px;
+  min-height: 76px;
+}
+
+.sheet.is-intro .week-day-head {
+  font-size: 13px;
+}
+
+.sheet.is-intro .week-chip {
+  font-size: 13px;
+  padding: 4px 8px;
 }
 
 .intro-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gap);
+  gap: 24px;
   align-items: stretch;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .intro-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  padding: 20px;
+  padding: 26px 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
+}
+
+.intro-card h2 {
+  font-size: 18px;
 }
 
 .persona-highlight {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 14px;
+  padding: 16px 18px;
   border-radius: var(--radius-control);
   background: var(--accent-soft);
   border: 1px solid #cce2e8;
 }
 
 .persona-highlight .avatar {
-  width: 32px;
-  height: 32px;
-  font-size: 14px;
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
 }
 
 .persona-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text);
 }
 
 .persona-sub {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -1424,32 +1457,60 @@ h3 {
 }
 
 .intro-roster .roster-row {
-  padding: 6px 4px;
+  padding: 10px 4px;
   border-top: 1px solid var(--rule);
   border-radius: 0;
 }
 
+.intro-roster .avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.intro-roster .roster-name {
+  font-size: 15px;
+}
+
+.intro-roster .roster-meta {
+  font-size: 13px;
+}
+
+.intro-roster .roster-flag {
+  font-size: 13px;
+  padding: 3px 9px;
+}
+
 .intro-roster .roster-row:first-child {
   border-top: none;
-  padding-top: 0;
+  padding-top: 2px;
 }
 
 .intro-steps {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
+  gap: 16px;
+  font-size: 16px;
   color: var(--text);
 }
 
 .intro-steps li {
-  line-height: 1.5;
+  line-height: 1.55;
+}
+
+.intro-card-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .intro-footer {
-  padding-top: 18px;
+  padding-top: 22px;
   border-top: 1px solid var(--rule);
   display: flex;
   align-items: center;
@@ -1461,14 +1522,20 @@ h3 {
 .intro-footer-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   flex-wrap: wrap;
+  font-size: 14px;
+}
+
+.intro-footer-left .roster-meta,
+.intro-footer-left .facilitator-trigger {
+  font-size: 14px;
 }
 
 .btn-lg {
-  height: 40px;
-  padding: 0 20px;
-  font-size: 14px;
+  height: 46px;
+  padding: 0 28px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -1633,6 +1700,27 @@ h3 {
 }
 
 @media (max-width: 640px) {
+  .sheet.is-intro {
+    justify-content: flex-start;
+  }
+
+  .sheet.is-intro .sheet-inner {
+    padding: 18px 16px 24px;
+  }
+
+  .intro-head h1 {
+    font-size: 22px;
+  }
+
+  .intro-head .subtitle,
+  .intro-steps {
+    font-size: 14px;
+  }
+
+  .intro-card {
+    padding: 18px;
+  }
+
   .top-bar {
     padding: 0 12px;
     gap: 8px;
