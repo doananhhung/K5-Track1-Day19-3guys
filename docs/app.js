@@ -1,4 +1,4 @@
-/* ChốtHọp — Interactive 3-Option Prototype Controller */
+/* ChốtHọp — Interactive 3-Option Prototype Controller (v7 Editorial Split Plane) */
 (function () {
   "use strict";
 
@@ -14,8 +14,11 @@
     previewReminderIdx: 0,
     deleteAfterSend: true,
     facilitatorOpen: false,
-    mobileMenuOpen: false,
     toastTimer: null,
+    lastRouteKey: "",
+    topTabMode: "",
+    scanPulse: false,
+    sweptQuoteKey: null,
 
     opts: {
       a: createOptionAState(),
@@ -26,16 +29,184 @@
 
   let countdownInterval = null;
 
+  /* =========================================================================
+     Crisp Monochrome SVG Icons (1.6px Stroke — Zero Rainbow Pills / Dots)
+     ========================================================================= */
+  const ICONS = {
+    check: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 8.4L6.4 11.6L13 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    verified: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.2L7.1 10.1L11 6.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    ai: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11.2 2.6L13.4 4.8L5.6 12.6L2.8 13.2L3.4 10.4L11.2 2.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+    cross: `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 4.2L11.8 11.8M11.8 4.2L4.2 11.8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>`,
+    idle: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 8H11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    user: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" stroke="currentColor" stroke-width="1.4"/><path d="M3.2 13.4C3.9 10.9 5.7 9.8 8 9.8C10.3 9.8 12.1 10.9 12.8 13.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    bell: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.2 6.8A3.8 3.8 0 0 1 11.8 6.8V9.6L13 11.2H3L4.2 9.6V6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 12.6C6.9 13.2 7.4 13.5 8 13.5C8.6 13.5 9.1 13.2 9.4 12.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+    flag: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 2.6V13.6M3.5 3.2H11.6L10 6.1L11.6 9H3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    clock: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5.2V8.2L10.1 9.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    quote: `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5H13M3 8H10.5M3 11.5H8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    mail: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M2.6 4.4L8 8.6L13.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    chat: `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 3.5H13A1 1 0 0 1 14 4.5V10.5A1 1 0 0 1 13 11.5H6.8L3.5 13.8V11.5H3A1 1 0 0 1 2 10.5V4.5A1 1 0 0 1 3 3.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`
+  };
+
+  function renderStatusIcon(kind, label) {
+    const svg =
+      kind === "verified"
+        ? ICONS.verified
+        : kind === "ok"
+        ? ICONS.check
+        : kind === "ai"
+        ? ICONS.ai
+        : kind === "alert"
+        ? ICONS.cross
+        : ICONS.idle;
+    return `<span class="st-icon st-icon-${kind}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${svg}</span>`;
+  }
+
+  function renderIconLegend() {
+    return `
+      <div class="icon-legend" aria-label="Chú giải biểu tượng">
+        <span class="icon-legend-item">${ICONS.check} Đã rõ</span>
+        <span class="icon-legend-item" style="color:var(--ink)">${ICONS.verified} Đã chốt</span>
+        <span class="icon-legend-item" style="color:var(--ink)">${ICONS.ai} AI gợi ý</span>
+        <span class="icon-legend-item" style="color:var(--conflict)">${ICONS.cross} Cần xử lý</span>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     Bespoke Monochrome Editorial Ink Owl Mascot (Notion / New Yorker Spot Art)
+     Pure #0d0d0d strokes + light warm-stone #efefeb wash, ZERO neon/3D
+     ========================================================================= */
+  function renderMascot(mode, extraClass) {
+    if (mode === "intro") {
+      return `
+        <div class="intro-art-wrap" aria-hidden="true">
+          <svg class="mascot-svg mascot-intro-art" width="188" height="130" viewBox="0 0 188 130" fill="none">
+            <!-- Subtle editorial desk shadow crosshatch -->
+            <path d="M22 114H166M32 119H154" stroke="#e6e6e2" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- Minimalist Desk Surface -->
+            <path d="M12 108H176" stroke="#0d0d0d" stroke-width="1.65" stroke-linecap="round"/>
+
+            <!-- Owl Character sitting attentively behind desk -->
+            <!-- Subtle stone belly fill -->
+            <path d="M38 108C38 82 44 58 64 58C84 58 90 82 90 108H38Z" fill="#f7f7f5"/>
+            <!-- Owl Body & Tufted Head Silhouette -->
+            <path d="M38 108C37 83 41 61 48 48L44 34L56 41C61 39 67 39 72 41L84 34L80 48C87 61 91 83 90 108" stroke="#0d0d0d" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff"/>
+            <!-- Belly Feather Ink Hatching -->
+            <path d="M55 82C58 84 61 84 64 82M65 82C68 84 71 84 74 82M58 91C61 93 64 93 67 91M67 91C70 93 73 93 76 91M60 100C63 102 66 102 69 100" stroke="#cfcfca" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- Left Wing resting calmly -->
+            <path d="M40 72C33 80 33 95 40 104" stroke="#0d0d0d" stroke-width="1.65" stroke-linecap="round"/>
+            <!-- Spectacle Facial Discs & Blinking Eyes -->
+            <g class="owl-eyes">
+              <circle cx="56" cy="56" r="7.5" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.6"/>
+              <circle cx="72" cy="56" r="7.5" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.6"/>
+              <circle cx="57.2" cy="56" r="2.3" fill="#0d0d0d"/>
+              <circle cx="73.2" cy="56" r="2.3" fill="#0d0d0d"/>
+              <circle cx="56.3" cy="54.9" r="0.8" fill="#ffffff"/>
+              <circle cx="72.3" cy="54.9" r="0.8" fill="#ffffff"/>
+            </g>
+            <!-- Tiny Neat Beak -->
+            <path d="M61.5 62.5L64 67L66.5 62.5Z" fill="#0d0d0d"/>
+            <!-- Right Wing holding Classic Fountain Pen -->
+            <path d="M84 74C93 79 97 86 96 93" stroke="#0d0d0d" stroke-width="1.65" stroke-linecap="round"/>
+            <path d="M90 96L107 82" stroke="#0d0d0d" stroke-width="1.7" stroke-linecap="round"/>
+            <path d="M107 82L111 79.5L109 84Z" fill="#0d0d0d"/>
+
+            <!-- Open Minimalist Weekly Checklist Notebook -->
+            <path d="M96 108L104 86H138L145 108H96Z" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55" stroke-linejoin="round"/>
+            <path d="M120.5 86V108" stroke="#cfcfca" stroke-width="1.2"/>
+            <!-- Tiny check + lines on left page -->
+            <path d="M106 93L108 95L111.5 91.5" stroke="#0d0d0d" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M113.5 93.5H118M106 99.5H117.5M106 104H115" stroke="#cfcfca" stroke-width="1.2" stroke-linecap="round"/>
+            <!-- Right page lines -->
+            <path d="M124 93.5H135.5M124 99.5H134M124 104H131" stroke="#cfcfca" stroke-width="1.2" stroke-linecap="round"/>
+
+            <!-- Small Pocket Timer beside notebook -->
+            <circle cx="158" cy="96" r="11" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55"/>
+            <path d="M155 83H161M158 83V85" stroke="#0d0d0d" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M158 96V90.5M158 96L162 98.5" stroke="#0d0d0d" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+      `;
+    }
+
+    const cls = extraClass ? ` ${extraClass}` : "";
+    let propSvg = "";
+
+    if (mode === "a") {
+      // Magnifying glass inspecting clarity
+      propSvg = `
+        <g class="owl-prop-lens">
+          <circle cx="36" cy="30" r="6" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.6"/>
+          <path d="M40.3 34.4L44.5 38.6" stroke="#0d0d0d" stroke-width="1.9" stroke-linecap="round"/>
+        </g>
+      `;
+    } else if (mode === "b") {
+      // Fountain pen co-authoring draft
+      propSvg = `
+        <g class="owl-prop-pen">
+          <path d="M32 39L43 26.5L45.5 29L34.5 41.5L31 42.2L32 39Z" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.5" stroke-linejoin="round"/>
+        </g>
+      `;
+    } else if (mode === "c") {
+      // Pocket stopwatch
+      propSvg = `
+        <g class="owl-prop-clock">
+          <circle cx="37.5" cy="34" r="6.8" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55"/>
+          <path d="M35.5 25.5H39.5M37.5 25.5V27.2" stroke="#0d0d0d" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M37.5 34V30.5M37.5 34L40 35.6" stroke="#0d0d0d" stroke-width="1.35" stroke-linecap="round"/>
+        </g>
+      `;
+    } else if (mode === "c-alert") {
+      // Conflict hold sign (crimson cross)
+      propSvg = `
+        <g>
+          <circle cx="37.5" cy="34" r="7" fill="#fef6f5" stroke="#b42318" stroke-width="1.55"/>
+          <path d="M34.8 31.3L40.2 36.7M40.2 31.3L34.8 36.7" stroke="#b42318" stroke-width="1.65" stroke-linecap="round"/>
+        </g>
+      `;
+    } else if (mode === "done") {
+      // Verified checkmark seal
+      propSvg = `
+        <g>
+          <circle cx="37.5" cy="34" r="7" fill="#0d0d0d"/>
+          <path d="M34.4 34.1L36.5 36.2L40.8 31.8" stroke="#ffffff" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      `;
+    }
+
+    return `
+      <span class="mascot-badge${cls}" aria-hidden="true">
+        <svg class="mascot-svg" width="44" height="44" viewBox="0 0 48 48" fill="none">
+          <path d="M10 41C10 29 12 20 15.5 14.5L13.5 8.5L19.5 12C22 11 25 11 27.5 12L33.5 8.5L31.5 14.5C35 20 37 29 37 41" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 33C20 34.4 22 34.4 24 33M24.5 33C26.5 34.4 28.5 34.4 30.5 33" stroke="#cfcfca" stroke-width="1.2" stroke-linecap="round"/>
+          <g class="owl-eyes">
+            <circle cx="19" cy="20.5" r="4.5" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55"/>
+            <circle cx="28" cy="20.5" r="4.5" fill="#ffffff" stroke="#0d0d0d" stroke-width="1.55"/>
+            <circle cx="19.6" cy="20.5" r="1.45" fill="#0d0d0d"/>
+            <circle cx="28.6" cy="20.5" r="1.45" fill="#0d0d0d"/>
+          </g>
+          <path d="M22 24.5L23.5 27.4L25 24.5Z" fill="#0d0d0d"/>
+          ${propSvg}
+        </svg>
+      </span>
+    `;
+  }
+
+  /* =========================================================================
+     Option State Factories (100% logic compatibility with A, B, C)
+     ========================================================================= */
   function createOptionAState() {
     return {
-      step: 1, // 1: Context, 2: Interact, 3: Result
+      step: 1,
       tasks: CHOTHOP_DATA.initialOptionA(),
+      selectedTaskId: "task-1",
       linterActive: false,
       dismissedIssues: {},
       openQuoteTaskId: null,
+      openQuoteSourceId: null,
       showTranscript: false,
       history: [],
-      resultMode: "preview", // preview | sent | recalled
+      resultMode: "preview",
       completed: false
     };
   }
@@ -44,7 +215,8 @@
     return {
       step: 1,
       tasks: CHOTHOP_DATA.initialOptionB(),
-      activeSourceId: null,
+      selectedTaskId: "task-2",
+      activeSourceId: "t3",
       manualMode: false,
       history: [],
       resultMode: "preview",
@@ -56,6 +228,7 @@
     return {
       step: 1,
       tasks: CHOTHOP_DATA.initialOptionC(),
+      selectedTaskId: "task-3",
       secondsLeft: AUTO_DISPATCH_SECONDS,
       paused: false,
       manualAll: false,
@@ -65,7 +238,7 @@
       conflictDialogTaskId: null,
       conflictOverrideConfirmed: false,
       history: [],
-      resultMode: "sent", // auto-dispatched or manual send
+      resultMode: "sent",
       dispatchedByAuto: false,
       completed: false
     };
@@ -189,6 +362,11 @@
           optC.secondsLeft -= 1;
           const timerEl = document.getElementById("agentCountdownValue");
           if (timerEl) timerEl.textContent = formatCountdown(optC.secondsLeft);
+          const lineEl = document.getElementById("agentProgressLine");
+          if (lineEl) {
+            const pct = Math.max(2, Math.round((optC.secondsLeft / AUTO_DISPATCH_SECONDS) * 100));
+            lineEl.style.width = `${pct}%`;
+          }
         }
       }, 1000);
     }
@@ -212,7 +390,7 @@
     return CHOTHOP_DATA.transcript.find((item) => item.id === id) || CHOTHOP_DATA.transcript[0];
   }
 
-  /* Schedule conflict check: Khánh is busy all day Wednesday (thi giữa kỳ cả ngày T4) */
+  /* Shared Schedule Conflict Check (Khánh thi giữa kỳ cả ngày T4) */
   function getKhanhExamConflict(task) {
     if (!task || task.owner !== "Khánh") return null;
     const checkIsT4 = Boolean(task.checkIn && task.checkIn.startsWith("T4"));
@@ -220,8 +398,8 @@
     if (!checkIsT4 && !dueIsT4) return null;
 
     const slots = [];
-    if (checkIsT4) slots.push(`Nhắc deadline ${task.checkIn}`);
-    if (dueIsT4) slots.push(`Deadline ${task.deadline}`);
+    if (checkIsT4) slots.push(`Nhắc ${task.checkIn}`);
+    if (dueIsT4) slots.push(`Hạn ${task.deadline}`);
     const slotSummary = slots.join(" · ");
 
     return {
@@ -234,7 +412,7 @@
     };
   }
 
-  /* Linter logic for Option A — at most 1 consolidated signal per task to avoid visual noise */
+  /* Option A Linter Logic */
   function evaluateTaskIssuesA(task) {
     const reasons = [];
     let severity = "warning";
@@ -276,7 +454,9 @@
 
     if (!reasons.length) return [];
 
-    const text = reasons[0].charAt(0).toUpperCase() + reasons[0].slice(1) +
+    const text =
+      reasons[0].charAt(0).toUpperCase() +
+      reasons[0].slice(1) +
       (reasons.length > 1 ? ` · ${reasons.slice(1).join(" · ")}` : "");
 
     return [
@@ -290,93 +470,36 @@
     ];
   }
 
-  /* Signature Element: Week Timeline Strip computed from live task rows */
-  function renderWeekTimeline(tasks) {
-    const days = [
-      { key: "T2", label: "Thứ Hai", extraClass: "", items: [] },
-      { key: "T3", label: "Thứ Ba", extraClass: "", items: [] },
-      {
-        key: "T4",
-        label: "Thứ Tư",
-        extraClass: "day-exam",
-        items: [{ kind: "exam", text: "Khánh thi giữa kỳ" }]
-      },
-      { key: "T5", label: "Thứ Năm", extraClass: "", items: [] },
-      {
-        key: "T6",
-        label: "Thứ Sáu",
-        extraClass: "day-mentor",
-        items: [{ kind: "mentor", text: "17:00 Mentor" }]
-      }
-    ];
-
-    const byKey = {};
-    days.forEach((d) => {
-      byKey[d.key] = d;
-    });
-
-    (tasks || []).forEach((task) => {
-      if (task.queue === "skipped" || task.queue === "hold") return;
-      const shortOwner = task.owner.includes("Chưa chốt") ? "Chưa chốt" : task.owner;
-      if (task.checkIn) {
-        const dayCode = task.checkIn.split(" ")[0];
-        if (byKey[dayCode]) {
-          const isExamConflict = shortOwner === "Khánh" && dayCode === "T4";
-          byKey[dayCode].items.push({
-            kind: isExamConflict ? "exam" : "check",
-            text: `${isExamConflict ? "Trùng nhắc · " : "Nhắc · "}${shortOwner}`
-          });
-        }
-      }
-      if (task.deadline) {
-        const dayCode = task.deadline.split(" ")[0];
-        if (byKey[dayCode]) {
-          const isExamConflict = shortOwner === "Khánh" && dayCode === "T4";
-          byKey[dayCode].items.push({
-            kind: isExamConflict ? "exam" : "due",
-            text: `${isExamConflict ? "Trùng hạn · " : "Hạn · "}${shortOwner}`
-          });
-        }
-      }
-    });
+  /* =========================================================================
+     Shared 1-Line Architectural Typographic Schedule Strip (Zero Dots/Pills)
+     ========================================================================= */
+  function renderScheduleStrip(tasks, revealCls) {
+    const activeTasks = (tasks || []).filter((t) => t.queue !== "skipped" && t.queue !== "hold");
+    const hasT4Conflict = activeTasks.some((t) => Boolean(getKhanhExamConflict(t)));
+    const firstCheck = activeTasks.find((t) => t.checkIn && t.checkIn.startsWith("T3"));
+    const firstDueT5 = activeTasks.find((t) => t.deadline && t.deadline.startsWith("T5"));
 
     return `
-      <section class="timeline-card" aria-label="Lịch trình tuần này">
-        <div class="timeline-head">
-          <span class="timeline-title">Trục tiến độ tuần 2</span>
-          <div class="timeline-legend">
-            <span class="legend-item"><span class="legend-dot legend-dot-check"></span>Thời gian nhắc deadline</span>
-            <span class="legend-item"><span class="legend-dot legend-dot-due"></span>Deadline</span>
-            <span class="legend-item"><span class="legend-dot legend-dot-exam"></span>Lịch bận</span>
-          </div>
+      <div class="schedule-strip ${revealCls || ""}" aria-label="Lịch trình tuần 2">
+        <div class="schedule-items">
+          <span class="sched-item">
+            <span class="sched-day">${escapeHtml(firstCheck ? firstCheck.checkIn : "T3 21:00")}</span>
+            <span>Nhắc ${escapeHtml(firstCheck ? firstCheck.owner : "Hùng")}</span>
+          </span>
+          <span class="sched-item">
+            <span class="sched-day">T4</span>
+            <span class="sched-conflict">${ICONS.cross} ${hasT4Conflict ? "Trùng lịch · Khánh thi T4" : "Khánh thi giữa kỳ"}</span>
+          </span>
+          <span class="sched-item">
+            <span class="sched-day">${escapeHtml(firstDueT5 ? firstDueT5.deadline : "T5 18:00")}</span>
+            <span>Hạn ${escapeHtml(firstDueT5 ? firstDueT5.owner : "Hùng")}</span>
+          </span>
         </div>
-        <div class="week-grid">
-          ${days
-            .map(
-              (day) => `
-            <div class="week-day ${day.extraClass}">
-              <div class="week-day-head">
-                <span>${day.label}</span>
-                <span class="mono">${day.key}</span>
-              </div>
-              <div class="week-markers">
-                ${
-                  day.items.length
-                    ? day.items
-                        .map(
-                          (item) =>
-                            `<span class="week-chip week-chip-${item.kind}">${escapeHtml(item.text)}</span>`
-                        )
-                        .join("")
-                    : `<span class="roster-meta">—</span>`
-                }
-              </div>
-            </div>
-          `
-            )
-            .join("")}
-        </div>
-      </section>
+        <span class="sched-item">
+          <span class="sched-day">T6 17:00</span>
+          <span class="sched-mentor">Review Mentor</span>
+        </span>
+      </div>
     `;
   }
 
@@ -386,9 +509,9 @@
         ${CHOTHOP_DATA.transcript
           .map(
             (line) => `
-          <div class="transcript-row ${activeId === line.id ? "highlighted" : ""}" data-transcript-id="${line.id}">
+          <div class="transcript-row ${activeId === line.id ? "highlighted" : ""} ${activeId === line.id && line.id === "t4" ? "is-exam" : ""}" data-transcript-id="${line.id}">
             <span class="transcript-time">[${line.time}]</span>
-            <div class="transcript-content">
+            <div>
               <span class="transcript-speaker">${escapeHtml(line.speaker)}</span>
               <p class="transcript-text">${escapeHtml(line.text)}</p>
             </div>
@@ -400,42 +523,52 @@
     `;
   }
 
-  /* Intro Story Screen — Character & Context Onboarding */
-  function renderIntroScreen() {
+  /* =========================================================================
+     Intro Story Screen (Editorial Hero + Ink Owl Mascot + Hairline Split)
+     ========================================================================= */
+  function renderIntroScreen(rv) {
     const lead = CHOTHOP_DATA.members[0];
     const teammates = CHOTHOP_DATA.members.slice(1);
 
     return `
-      <div class="intro-head">
-        <h1>Bối cảnh thử nghiệm · Nhóm Đồ án AI</h1>
-        <p class="subtitle">Thứ Hai 20:30 · Buổi họp online 30 phút vừa kết thúc. Thứ Sáu 17:00 cả nhóm gặp Mentor review Build Phase.</p>
-      </div>
+      <section class="intro-hero ${rv}">
+        <div class="intro-hero-copy">
+          <div class="intro-eyebrow">Nhóm Đồ án AI · Tuần 2 · Build Phase</div>
+          <h1>Chốt việc sau cuộc họp 30 phút</h1>
+          <p class="intro-subtitle">Thứ Hai 20:30 · Buổi họp online vừa kết thúc. Thứ Sáu 17:00 cả nhóm gặp Mentor review.</p>
+        </div>
+        ${renderMascot("intro")}
+      </section>
 
-      ${renderWeekTimeline([])}
+      ${renderScheduleStrip([], rv ? "reveal d1" : "")}
 
-      <div class="intro-grid">
-        <section class="intro-card">
-          <h2>Nhân vật của bạn & Nhóm</h2>
-          <div class="persona-highlight">
-            <span class="avatar ${lead.avatarClass}" aria-hidden="true">${lead.initial}</span>
+      <div class="intro-split ${rv ? "reveal d2" : ""}">
+        <section class="intro-col">
+          <h2 class="section-label">Nhân vật của bạn & Nhóm</h2>
+          <div class="persona-lead">
+            <span class="avatar avatar-lead" aria-hidden="true">${lead.initial}</span>
             <div>
               <div class="persona-title">Bạn là ${escapeHtml(lead.name)} · Trưởng nhóm</div>
               <div class="persona-sub">Phụ trách chốt việc và bám tiến độ tuần 2</div>
             </div>
           </div>
-          <ul class="intro-roster">
+          <ul class="roster-list">
             ${teammates
               .map(
                 (m) => `
               <li class="roster-row">
                 <div class="roster-person">
-                  <span class="avatar ${m.avatarClass}" aria-hidden="true">${m.initial}</span>
+                  <span class="avatar" aria-hidden="true">${m.initial}</span>
                   <div>
                     <div class="roster-name">${escapeHtml(m.name)}</div>
                     <div class="roster-meta">${escapeHtml(m.role)}</div>
                   </div>
                 </div>
-                ${m.flag ? `<span class="roster-flag">Thi giữa kỳ T4</span>` : ""}
+                ${
+                  m.flag
+                    ? `<span class="st-badge-inline is-conflict" title="Khánh bận thi giữa kỳ cả ngày Thứ Tư">${ICONS.cross} Thi T4</span>`
+                    : ""
+                }
               </li>
             `
               )
@@ -443,30 +576,35 @@
           </ul>
         </section>
 
-        <section class="intro-card">
-          <h2>Nhiệm vụ của bạn</h2>
+        <section class="intro-col">
+          <h2 class="section-label">Nhiệm vụ của bạn</h2>
           <ol class="intro-steps">
-            <li><strong>Đọc nhanh cuộc họp</strong> gồm 3 đầu việc chính: API backend, giao diện kết quả và bộ test dữ liệu mẫu.</li>
-            <li><strong>Hoàn tất và gửi bản chốt phân công</strong> rõ người phụ trách, công cụ/đầu ra và thời gian nhắc deadline kịp trước Thứ Sáu 17:00.</li>
-            <li><strong>Trải nghiệm lần lượt đủ 3 phương án (1 → 2 → 3)</strong>, sau đó so sánh và chọn phương án phù hợp nhất.</li>
+            <li class="intro-step-item">
+              <span class="intro-step-num">01</span>
+              <span><strong>Đọc nhanh cuộc họp</strong> gồm 3 đầu việc: API backend, giao diện kết quả và bộ test dữ liệu mẫu.</span>
+            </li>
+            <li class="intro-step-item">
+              <span class="intro-step-num">02</span>
+              <span><strong>Hoàn tất và gửi bản phân công</strong> rõ người nhận, công cụ/đầu ra và thời gian nhắc deadline trước T6 17:00.</span>
+            </li>
+            <li class="intro-step-item">
+              <span class="intro-step-num">03</span>
+              <span><strong>Trải nghiệm lần lượt 3 phương án (1 → 2 → 3)</strong>, sau đó chọn phương án phù hợp nhất.</span>
+            </li>
           </ol>
-          <div class="intro-card-foot">
-            <span class="roster-meta">Đầu ra cần rõ</span>
-            <div class="chip-row">
-              <span class="pill pill-neutral">1 người nhận</span>
-              <span class="pill pill-neutral">Công cụ / đầu ra</span>
-              <span class="pill pill-neutral">Thời gian nhắc deadline</span>
-            </div>
+
+          <div class="intro-criteria">
+            <span class="meta-inline">${ICONS.user} <strong>1 người nhận</strong></span>
+            <span class="meta-inline">${ICONS.ai} <strong>Công cụ / đầu ra</strong></span>
+            <span class="meta-inline">${ICONS.bell} <strong>Nhắc deadline</strong></span>
           </div>
         </section>
       </div>
 
-      <div class="intro-footer">
+      <div class="intro-footer ${rv ? "reveal d3" : ""}">
         <div class="intro-footer-left">
-          <span class="roster-meta num">3 lượt trải nghiệm · mỗi lượt ~4 phút</span>
-          <button class="text-btn facilitator-trigger" data-action="open-facilitator" type="button">
-            Ghi chú điều phối
-          </button>
+          <span class="roster-meta num">3 lượt · ~4 phút / lượt</span>
+          <button class="text-btn" data-action="open-facilitator" type="button">Ghi chú điều phối</button>
         </div>
         <button class="btn btn-primary btn-lg" data-action="begin-session" type="button">
           Bắt đầu lượt 1 / 3
@@ -475,88 +613,21 @@
     `;
   }
 
-  /* Post-3/3 Comparison & Final Selection Screen */
-  function renderCompareScreen() {
-    const cards = [
-      {
-        id: "a",
-        code: "Option A",
-        tag: "Tự soạn · AI rà lỗi",
-        desc: "Tự chỉnh bảng phân công và chủ động bấm kiểm tra lỗi mơ hồ khi cần."
-      },
-      {
-        id: "b",
-        code: "Option B",
-        tag: "Bản nháp · Cùng sửa",
-        desc: "AI phác nháp song song lời họp, đánh dấu vàng các ô suy đoán để rà và chốt."
-      },
-      {
-        id: "c",
-        code: "Option C",
-        tag: "Agent tự động · Tạm giữ",
-        desc: "Tự xếp hàng gửi có đếm ngược cho việc rõ, tạm giữ riêng mục rủi ro chờ duyệt."
-      }
-    ];
-
-    return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
-            <h1>Chọn phương án phù hợp nhất</h1>
-            <span class="pill pill-positive num">Đã xong 3 / 3</span>
-          </div>
-          <p class="subtitle">Chọn 1 phương án cho tình huống thực tế của nhóm bạn, hoặc mở xem lại bất kỳ phương án nào.</p>
-        </div>
-      </div>
-
-      <div class="compare-grid">
-        ${cards
-          .map((c) => {
-            const isChosen = state.chosenOption === c.id;
-            return `
-            <article class="compare-card ${isChosen ? "is-selected" : ""}">
-              <div class="compare-card-head">
-                <h2>${escapeHtml(c.code)}</h2>
-                <span class="pill ${isChosen ? "pill-positive" : "pill-neutral"}">${escapeHtml(isChosen ? "Đã chọn" : c.tag)}</span>
-              </div>
-              <p class="compare-card-desc">${escapeHtml(c.desc)}</p>
-              <div class="compare-card-actions">
-                <button class="btn ${isChosen ? "btn-accent" : "btn-primary"}" data-action="choose-final-opt" data-opt="${c.id}" type="button">
-                  ${isChosen ? `Đã chọn ${c.code}` : `Chọn ${c.code}`}
-                </button>
-                <button class="btn btn-secondary btn-sm" data-action="switch-opt" data-opt="${c.id}" type="button">
-                  Xem lại ${c.code}
-                </button>
-              </div>
-            </article>
-          `;
-          })
-          .join("")}
-      </div>
-
-      ${
-        state.chosenOption
-          ? `
-        <div class="status-banner status-banner-sent">
-          <strong>Bạn đã chọn ${CHOTHOP_DATA.optionsMeta[state.chosenOption].code} · Sẵn sàng trao đổi với người điều phối.</strong>
-          <button class="btn btn-secondary btn-sm" data-action="reset-all" type="button">Đặt lại cho người thử tiếp theo</button>
-        </div>
-      `
-          : ""
-      }
-    `;
-  }
-
-  /* Screen 1 — Common Context (100% invariant across A / B / C) */
-  function renderScreen1(optKey) {
+  /* =========================================================================
+     Screen 1 — Common Context (100% Invariant across A / B / C)
+     ========================================================================= */
+  function renderScreen1(optKey, rv) {
     const meta = CHOTHOP_DATA.optionsMeta[optKey];
     return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot(optKey)}
+          <div class="page-title-block">
             <h1>${escapeHtml(CHOTHOP_DATA.meeting.title)}</h1>
+            <div class="page-meta-row">
+              <span>${escapeHtml(CHOTHOP_DATA.meeting.meta)}</span>
+            </div>
           </div>
-          <p class="subtitle">${escapeHtml(CHOTHOP_DATA.meeting.meta)}</p>
         </div>
         <div class="action-row">
           <button class="btn btn-primary" data-action="start-interaction" type="button">
@@ -565,90 +636,102 @@
         </div>
       </div>
 
-      ${renderWeekTimeline([])}
+      ${renderScheduleStrip([], rv ? "reveal d1" : "")}
 
-      <div class="context-grid">
-        <section class="panel">
-          <div class="panel-head">
+      <div class="context-split ${rv ? "reveal d2" : ""}">
+        <section class="context-main">
+          <div class="pane-head">
             <h2>Bản chép lời cuộc họp</h2>
-            <span class="mono">6 lượt · 30 phút</span>
+            <span class="mono roster-meta">6 lượt · 30 phút</span>
           </div>
           ${renderTranscript(null)}
         </section>
 
-        <div class="context-side">
-          <section class="panel-muted">
-            <div class="panel-head">
+        <aside class="context-side">
+          <section>
+            <div class="pane-head">
               <h2>Đầu việc nhắc tới</h2>
-              <span class="pill pill-neutral num">3 mục</span>
+              <span class="mono roster-meta">03</span>
             </div>
-            <div class="privacy-list">
-              <div class="privacy-fact">
-                <span>1. API đăng nhập & xuất CSV</span>
-                <span class="roster-meta">Hùng</span>
+            <div class="compact-fact-list">
+              <div class="compact-fact-row">
+                <span><span class="row-num">01</span> API đăng nhập & xuất CSV</span>
+                <span class="meta-inline">${ICONS.user} Hùng</span>
               </div>
-              <div class="privacy-fact">
-                <span>2. Màn hình kết quả & nối API</span>
-                <span class="roster-meta">Lan</span>
+              <div class="compact-fact-row">
+                <span><span class="row-num">02</span> Màn hình kết quả & nối API</span>
+                <span class="meta-inline">${ICONS.user} Lan</span>
               </div>
-              <div class="privacy-fact">
-                <span>3. Bộ test dữ liệu mẫu</span>
-                <span class="roster-meta">Khánh / Lan</span>
+              <div class="compact-fact-row">
+                <span><span class="row-num">03</span> Bộ test dữ liệu mẫu</span>
+                <span class="meta-inline is-conflict">${ICONS.cross} Khánh / Lan</span>
               </div>
             </div>
           </section>
 
-          <section class="panel-muted">
-            <div class="panel-head">
+          <section>
+            <div class="pane-head">
               <h2>Quyền riêng tư</h2>
             </div>
-            <div class="privacy-list">
-              <div class="privacy-fact">
-                <span>Xử lý cục bộ · Không lưu huấn luyện</span>
-              </div>
-              <label class="checkbox-row">
-                <input type="checkbox" id="deleteAfterSendCheck" ${state.deleteAfterSend ? "checked" : ""}>
-                <span>Xóa bản ghi sau khi gửi phân công</span>
-              </label>
-            </div>
+            <div class="roster-meta">Xử lý cục bộ · Không dùng để huấn luyện</div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="deleteAfterSendCheck" ${state.deleteAfterSend ? "checked" : ""}>
+              <span>Xóa bản ghi sau khi gửi phân công</span>
+            </label>
           </section>
-        </div>
+        </aside>
       </div>
     `;
   }
 
-  /* Screen 2 — Option A: User-Led + In-line Clarity Linter */
-  function renderScreen2A() {
+  /* =========================================================================
+     Screen 2 — Option A: Editorial Split Plane + Clarity Linter
+     ========================================================================= */
+  function renderScreen2A(rv) {
     const opt = state.opts.a;
     const allIssues = opt.tasks.flatMap((t) =>
       evaluateTaskIssuesA(t).filter((iss) => !opt.dismissedIssues[iss.key])
     );
+    const activeTask = opt.tasks.find((t) => t.id === opt.selectedTaskId) || opt.tasks[0];
+    const activeRawIssues = opt.linterActive ? evaluateTaskIssuesA(activeTask) : [];
+    const activeIssues = activeRawIssues.filter((iss) => !opt.dismissedIssues[iss.key]);
+    const activeConflict = getKhanhExamConflict(activeTask);
+    const hasDanger = activeIssues.some((i) => i.severity === "danger") || Boolean(activeConflict);
+    const quoteSourceId =
+      opt.openQuoteTaskId === activeTask.id ? opt.openQuoteSourceId || activeTask.sourceId : activeTask.sourceId;
+    const quoteObj = getTranscriptById(quoteSourceId);
+    const isSwept = state.sweptQuoteKey === `a:${activeTask.id}:${quoteSourceId}`;
+
+    const mascotClass = opt.linterActive ? "mascot-scanning" : "";
 
     return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot("a", mascotClass)}
+          <div class="page-title-block">
             <h1>Phân công tuần 2</h1>
-            <span class="pill pill-neutral">Tự soạn · AI chỉ rà lỗi</span>
-            ${
-              opt.linterActive
-                ? allIssues.length
-                  ? `<span class="pill pill-warning num">${allIssues.length} điểm cần xem</span>`
-                  : `<span class="pill pill-positive">Đã rõ</span>`
-                : ""
-            }
+            <div class="page-meta-row">
+              <span>Tự soạn · AI chỉ rà lỗi</span>
+              ${
+                opt.linterActive
+                  ? allIssues.length
+                    ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${allIssues.length} điểm cần xử lý</span>`
+                    : `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink">${ICONS.verified} Đã rõ toàn bộ</span>`
+                  : ""
+              }
+            </div>
           </div>
         </div>
         <div class="action-row">
-          <button class="btn btn-secondary btn-sm" data-action="a-toggle-transcript" type="button">
-            ${opt.showTranscript ? "Ẩn lời họp" : "Xem lời họp"}
+          <button class="btn btn-ghost btn-sm" data-action="a-toggle-transcript" type="button">
+            ${opt.showTranscript ? "Ẩn lời họp" : "Lời họp"}
           </button>
           ${
             opt.history.length
-              ? `<button class="btn btn-secondary btn-sm" data-action="undo" type="button">Hoàn tác</button>`
+              ? `<button class="btn btn-outline btn-sm" data-action="undo" type="button">Hoàn tác</button>`
               : ""
           }
-          <button class="btn ${opt.linterActive ? "btn-secondary" : "btn-accent"} btn-sm" data-action="a-toggle-linter" type="button">
+          <button class="btn btn-outline btn-sm" data-action="a-toggle-linter" type="button">
             ${opt.linterActive ? "Tắt kiểm tra AI" : "Kiểm tra độ rõ"}
           </button>
           <button class="btn btn-primary btn-sm" data-action="go-preview" type="button">
@@ -657,150 +740,206 @@
         </div>
       </div>
 
-      ${renderWeekTimeline(opt.tasks)}
+      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
 
       ${
         opt.showTranscript
           ? `
-        <section class="panel inline-transcript-wrap">
-          <div class="panel-head">
+        <section class="inline-transcript-wrap">
+          <div class="pane-head">
             <h2>Bản chép lời đối chiếu</h2>
             <button class="text-btn" data-action="a-toggle-transcript" type="button">Thu gọn</button>
           </div>
-          ${renderTranscript(opt.openQuoteTaskId ? opt.tasks.find((t) => t.id === opt.openQuoteTaskId)?.sourceId : null)}
+          ${renderTranscript(quoteSourceId)}
         </section>
       `
           : ""
       }
 
-      <div class="task-stack">
-        ${opt.tasks
-          .map((task, idx) => {
-            const rawIssues = opt.linterActive ? evaluateTaskIssuesA(task) : [];
-            const visibleIssues = rawIssues.filter((iss) => !opt.dismissedIssues[iss.key]);
-            const hasDanger = visibleIssues.some((i) => i.severity === "danger");
-            const hasWarning = visibleIssues.some((i) => i.severity === "warning");
-            const cardClass = hasDanger ? "is-danger" : hasWarning ? "is-warning" : "";
-            const quoteObj = opt.openQuoteTaskId === task.id ? getTranscriptById(task.sourceId) : null;
+      <div class="editorial-split ${rv ? "reveal d2" : ""} ${state.scanPulse ? "scanning" : ""}" id="splitStage">
+        <div class="split-list">
+          ${opt.tasks
+            .map((task, idx) => {
+              const raw = opt.linterActive ? evaluateTaskIssuesA(task) : [];
+              const vis = raw.filter((iss) => !opt.dismissedIssues[iss.key]);
+              const isSelected = task.id === activeTask.id;
+              const isFlagged = vis.length > 0;
+              const statusKind = !opt.linterActive ? "idle" : isFlagged ? "alert" : "ok";
+              const statusLabel = !opt.linterActive
+                ? "Chưa chạy kiểm tra"
+                : isFlagged
+                ? vis[0].text
+                : "Đã rõ";
 
-            return `
-            <article class="task-card ${cardClass}">
-              <div class="task-card-head">
-                <div class="task-title-wrap">
-                  <h3>${idx + 1}. ${escapeHtml(task.title)}</h3>
-                  ${
-                    opt.linterActive && !visibleIssues.length
-                      ? `<span class="pill pill-positive">Đủ rõ</span>`
-                      : ""
-                  }
-                </div>
-                <button class="source-btn ${opt.openQuoteTaskId === task.id ? "active" : ""}" data-action="a-toggle-quote" data-task-id="${task.id}" type="button">
-                  [${task.sourceTime}]
-                </button>
-              </div>
-
-              <div class="task-fields">
-                <div class="field">
-                  <label for="a-owner-${task.id}">Người phụ trách</label>
-                  <select class="select ${hasDanger && task.owner.includes("Chưa chốt") ? "field-flag-danger" : ""}" id="a-owner-${task.id}" data-opt="a" data-task-id="${task.id}" data-field="owner">
-                    ${CHOTHOP_DATA.owners
-                      .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
-                      .join("")}
-                  </select>
-                </div>
-
-                <div class="field">
-                  <label for="a-check-${task.id}">Thời gian nhắc deadline</label>
-                  <select class="select ${opt.linterActive && !task.checkIn ? "field-flag-warning" : ""}" id="a-check-${task.id}" data-opt="a" data-task-id="${task.id}" data-field="checkIn">
-                    ${CHOTHOP_DATA.checkSlots
-                      .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
-                      .join("")}
-                  </select>
-                </div>
-
-                <div class="field">
-                  <label for="a-due-${task.id}">Deadline</label>
-                  <select class="select" id="a-due-${task.id}" data-opt="a" data-task-id="${task.id}" data-field="deadline">
-                    ${CHOTHOP_DATA.deadlines
-                      .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
-                      .join("")}
-                  </select>
-                </div>
-
-                <div class="field">
-                  <label for="a-dur-${task.id}">Thời lượng</label>
-                  <input class="input num" id="a-dur-${task.id}" type="text" value="${escapeHtml(task.duration)}" placeholder="vd. 4h" data-opt="a" data-task-id="${task.id}" data-field="duration">
-                </div>
-
-                <div class="field field-span-4">
-                  <label for="a-spec-${task.id}">Mô tả & công cụ</label>
-                  <input class="input ${opt.linterActive && visibleIssues.some((i) => i.text.toLowerCase().includes("công cụ")) ? "field-flag-warning" : ""}" id="a-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" data-opt="a" data-task-id="${task.id}" data-field="spec">
-                </div>
-              </div>
-
-              ${
-                quoteObj
-                  ? `<div class="quote-drawer"><span class="mono">[${quoteObj.time}]</span> <strong>${escapeHtml(quoteObj.speaker)}:</strong> "${escapeHtml(quoteObj.text)}"</div>`
-                  : ""
-              }
-
-              ${visibleIssues
-                .map(
-                  (iss) => `
-                <div class="linter-box linter-${iss.severity}">
-                  <span>${escapeHtml(iss.text)}</span>
-                  <div class="linter-actions">
-                    <button class="source-btn" data-action="a-show-source" data-task-id="${task.id}" data-source-id="${iss.sourceId}" type="button">[${iss.sourceTime}]</button>
-                    <button class="text-btn" data-action="a-dismiss-issue" data-issue-key="${iss.key}" type="button">Bỏ qua</button>
+              return `
+                <button type="button" class="split-item ${isSelected ? "active" : ""} ${isFlagged ? "is-conflict" : ""}" data-action="select-task" data-opt="a" data-task-id="${task.id}">
+                  <div class="split-item-top">
+                    <span class="split-item-title">
+                      <span class="row-num">0${idx + 1}</span>
+                      <span>${escapeHtml(task.title)}</span>
+                    </span>
+                    ${renderStatusIcon(statusKind, statusLabel)}
                   </div>
-                </div>
-              `
-                )
-                .join("")}
-            </article>
-          `;
-          })
-          .join("")}
+                  <div class="split-item-meta">
+                    <span class="meta-inline ${task.owner.includes("Chưa chốt") ? "is-conflict" : ""}">${ICONS.user} ${escapeHtml(task.owner.includes("Chưa chốt") ? "Chưa chốt" : task.owner)}</span>
+                    <span class="meta-inline num">${ICONS.bell} ${escapeHtml(task.checkIn || "—")}</span>
+                    <span class="meta-inline num">${ICONS.flag} ${escapeHtml(task.deadline)}</span>
+                  </div>
+                </button>
+              `;
+            })
+            .join("")}
+          ${renderIconLegend()}
+        </div>
+
+        <div class="split-detail">
+          <div class="detail-head">
+            <div class="detail-title-group">
+              <div class="detail-title-line">
+                <h2>${escapeHtml(activeTask.title)}</h2>
+                ${
+                  opt.linterActive
+                    ? activeIssues.length
+                      ? renderStatusIcon("alert", activeIssues[0].text)
+                      : renderStatusIcon("ok", "Đã rõ")
+                    : ""
+                }
+              </div>
+              <div class="detail-sub-meta">
+                <span class="meta-inline">${ICONS.user} <strong>${escapeHtml(activeTask.owner)}</strong></span>
+                <span class="meta-inline num">${ICONS.bell} <strong>${escapeHtml(activeTask.checkIn || "Chưa đặt")}</strong></span>
+                <span class="meta-inline num">${ICONS.flag} <strong>${escapeHtml(activeTask.deadline)}</strong></span>
+              </div>
+            </div>
+            <button class="source-btn ${isSwept ? "active" : ""}" data-action="a-show-source" data-task-id="${activeTask.id}" data-source-id="${activeTask.sourceId}" type="button" title="Đối chiếu lời họp">
+              ${ICONS.quote} [${activeTask.sourceTime}]
+            </button>
+          </div>
+
+          <div class="task-fields">
+            <div class="field">
+              <label for="a-owner-${activeTask.id}">${ICONS.user} Người phụ trách</label>
+              <select class="select ${opt.linterActive && (activeTask.owner.includes("Chưa chốt") || activeConflict) ? "field-flag-conflict" : ""}" id="a-owner-${activeTask.id}" data-opt="a" data-task-id="${activeTask.id}" data-field="owner">
+                ${CHOTHOP_DATA.owners
+                  .map((o) => `<option value="${escapeHtml(o)}" ${activeTask.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="a-check-${activeTask.id}">${ICONS.bell} Thời gian nhắc deadline</label>
+              <select class="select ${opt.linterActive && (!activeTask.checkIn || (activeConflict && activeConflict.checkIsT4)) ? "field-flag-conflict" : ""}" id="a-check-${activeTask.id}" data-opt="a" data-task-id="${activeTask.id}" data-field="checkIn">
+                ${CHOTHOP_DATA.checkSlots
+                  .map((s) => `<option value="${escapeHtml(s)}" ${activeTask.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="a-due-${activeTask.id}">${ICONS.flag} Deadline</label>
+              <select class="select ${opt.linterActive && activeConflict && activeConflict.dueIsT4 ? "field-flag-conflict" : ""}" id="a-due-${activeTask.id}" data-opt="a" data-task-id="${activeTask.id}" data-field="deadline">
+                ${CHOTHOP_DATA.deadlines
+                  .map((d) => `<option value="${escapeHtml(d)}" ${activeTask.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="a-dur-${activeTask.id}">${ICONS.clock} Thời lượng</label>
+              <input class="input num" id="a-dur-${activeTask.id}" type="text" value="${escapeHtml(activeTask.duration)}" placeholder="vd. 4h" data-opt="a" data-task-id="${activeTask.id}" data-field="duration">
+            </div>
+
+            <div class="field field-span-2">
+              <label for="a-spec-${activeTask.id}">${ICONS.ai} Mô tả & công cụ</label>
+              <input class="input ${opt.linterActive && activeIssues.some((i) => i.text.toLowerCase().includes("công cụ")) ? "field-flag-conflict" : ""}" id="a-spec-${activeTask.id}" type="text" value="${escapeHtml(activeTask.spec)}" data-opt="a" data-task-id="${activeTask.id}" data-field="spec">
+            </div>
+          </div>
+
+          ${activeIssues
+            .map(
+              (iss) => `
+            <div class="alert-strip ${iss.severity === "danger" || hasDanger ? "is-conflict" : ""}">
+              <span class="alert-strip-msg">
+                ${ICONS.cross}
+                <span>${escapeHtml(iss.text)}</span>
+              </span>
+              <div class="action-row">
+                <button class="source-btn ${iss.sourceId === "t4" ? "is-conflict" : ""}" data-action="a-show-source" data-task-id="${activeTask.id}" data-source-id="${iss.sourceId}" type="button">[${iss.sourceTime}]</button>
+                <button class="text-btn" data-action="a-dismiss-issue" data-issue-key="${iss.key}" type="button">Bỏ qua</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+
+          <div class="quote-block ${quoteSourceId === "t4" ? "is-conflict" : ""} ${isSwept ? "swept" : ""}">
+            <div class="quote-head">
+              <span class="mono">Trích lời họp [${quoteObj.time}] · ${escapeHtml(quoteObj.speaker)}</span>
+            </div>
+            "${escapeHtml(quoteObj.text)}"
+          </div>
+        </div>
       </div>
     `;
   }
 
-  /* Screen 2 — Option B: Co-Creation Draft Workspace (Split Sheet + Inline Chips) */
-  function renderScreen2B() {
+  /* =========================================================================
+     Screen 2 — Option B: Editorial Split Plane + Paired Transcript + Chips
+     (Preserves 100% of Quang Hiệp's dynamic Khánh T4 conflict logic)
+     ========================================================================= */
+  function renderScreen2B(rv) {
     const opt = state.opts.b;
     const unreviewedCount = opt.tasks.filter((t) => t.specGuessed || t.ownerGuessed).length;
-    const conflictCount = opt.tasks.filter((t) => getKhanhExamConflict(t)).length;
+    const conflictCount = opt.tasks.filter((t) => Boolean(getKhanhExamConflict(t))).length;
+    const activeTask = opt.tasks.find((t) => t.id === opt.selectedTaskId) || opt.tasks[0];
+    const activeConflict = getKhanhExamConflict(activeTask);
+    const activeStatusKind = activeConflict
+      ? "alert"
+      : activeTask.ownerGuessed
+      ? "alert"
+      : activeTask.specGuessed
+      ? "ai"
+      : "verified";
+    const activeStatusLabel = activeConflict
+      ? "Trùng lịch thi T4"
+      : activeTask.ownerGuessed
+      ? "Độ tin cậy thấp · cần chốt"
+      : activeTask.specGuessed
+      ? "AI đề xuất"
+      : "Đã rõ";
 
     return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot("b", unreviewedCount > 0 ? "mascot-writing" : "")}
+          <div class="page-title-block">
             <h1>Phân công tuần 2</h1>
-            <span class="pill ${opt.manualMode ? "pill-neutral" : unreviewedCount ? "pill-warning" : "pill-positive"} num">
+            <div class="page-meta-row">
+              <span>${opt.manualMode ? "Soạn thủ công" : "Bản nháp · Chưa gửi"}</span>
               ${
-                opt.manualMode
-                  ? "Soạn thủ công"
-                  : unreviewedCount
-                  ? `Bản nháp · Chưa gửi · ${unreviewedCount} ô AI suy đoán`
-                  : "Bản nháp · Chưa gửi · Đã rà soát"
+                !opt.manualMode && unreviewedCount
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink num">${ICONS.ai} ${unreviewedCount} ô AI gợi ý</span>`
+                  : !opt.manualMode
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink">${ICONS.verified} Đã rà soát</span>`
+                  : ""
               }
-            </span>
-            ${
-              conflictCount
-                ? `<span class="pill pill-negative num">${conflictCount} việc trùng lịch thi</span>`
-                : ""
-            }
+              ${
+                conflictCount
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${conflictCount} việc trùng lịch thi</span>`
+                  : ""
+              }
+            </div>
           </div>
         </div>
         <div class="action-row">
           ${
             opt.history.length
-              ? `<button class="btn btn-secondary btn-sm" data-action="undo" type="button">Hoàn tác</button>`
+              ? `<button class="btn btn-outline btn-sm" data-action="undo" type="button">Hoàn tác</button>`
               : ""
           }
           ${
             !opt.manualMode
-              ? `<button class="btn btn-secondary btn-sm" data-action="b-fallback-manual" type="button">Soạn thủ công</button>`
+              ? `<button class="btn btn-outline btn-sm" data-action="b-fallback-manual" type="button">Soạn thủ công</button>`
               : ""
           }
           <button class="btn btn-primary btn-sm" data-action="go-preview" type="button">
@@ -809,170 +948,222 @@
         </div>
       </div>
 
-      ${renderWeekTimeline(opt.tasks)}
+      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
 
-      <div class="split-workspace">
-        <section class="panel split-transcript">
-          <div class="panel-head">
-            <h2>Bản chép lời nguồn</h2>
-            ${
-              opt.activeSourceId
-                ? `<button class="text-btn" data-action="b-clear-source" type="button">Bỏ chọn</button>`
-                : `<span class="mono">6 lượt</span>`
-            }
-          </div>
-          ${renderTranscript(opt.activeSourceId)}
-        </section>
-
-        <div class="task-stack">
+      <div class="editorial-split ${rv ? "reveal d2" : ""}">
+        <div class="split-list">
           ${opt.tasks
             .map((task, idx) => {
               const conflict = getKhanhExamConflict(task);
-              const cardClass = task.ownerGuessed || conflict
-                ? "is-danger"
-                : task.specGuessed
-                ? "is-warning"
-                : "";
-              const badgeHtml = conflict
-                ? `<span class="pill pill-negative">Trùng lịch thi</span>`
+              const isSelected = task.id === activeTask.id;
+              const kind = conflict
+                ? "alert"
                 : task.ownerGuessed
-                ? `<span class="pill pill-negative">Độ tin cậy thấp</span>`
+                ? "alert"
                 : task.specGuessed
-                ? `<span class="pill pill-warning">AI đề xuất</span>`
-                : `<span class="pill pill-positive">Đã rõ</span>`;
+                ? "ai"
+                : "ok";
+              const label = conflict
+                ? "Trùng lịch thi T4"
+                : task.ownerGuessed
+                ? "Độ tin cậy thấp · 2 tên & Khánh thi T4"
+                : task.specGuessed
+                ? "AI đề xuất · chưa nêu trong họp"
+                : "Đã rõ";
 
               return `
-              <article class="task-card ${cardClass}">
-                <div class="task-card-head">
-                  <div class="task-title-wrap">
-                    <h3>${idx + 1}. ${escapeHtml(task.title)}</h3>
-                    ${badgeHtml}
+                <button type="button" class="split-item ${isSelected ? "active" : ""} ${conflict || task.ownerGuessed ? "is-conflict" : ""}" data-action="select-task" data-opt="b" data-task-id="${task.id}">
+                  <div class="split-item-top">
+                    <span class="split-item-title">
+                      <span class="row-num">0${idx + 1}</span>
+                      <span>${escapeHtml(task.title)}</span>
+                    </span>
+                    ${renderStatusIcon(kind, label)}
                   </div>
-                  <button class="source-btn ${opt.activeSourceId === task.sourceId ? "active" : ""}" data-action="b-highlight-source" data-source-id="${task.sourceId}" type="button">
-                    [${task.sourceTime}]
-                  </button>
-                </div>
-
-                <div class="task-fields">
-                  <div class="field field-span-2">
-                    <div class="field-label-row">
-                      <label for="b-owner-${task.id}">Người phụ trách</label>
-                      ${
-                        task.ownerGuessed || conflict
-                          ? `<button class="source-btn" data-action="b-highlight-source" data-source-id="t4" type="button">Thi T4 [18:05]</button>`
-                          : ""
-                      }
-                    </div>
-                    <select class="select ${task.ownerGuessed || conflict ? "field-flag-danger" : ""}" id="b-owner-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="owner">
-                      ${CHOTHOP_DATA.owners
-                        .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
-                        .join("")}
-                    </select>
+                  <div class="split-item-meta">
+                    <span class="meta-inline ${conflict || task.owner.includes("Chưa chốt") ? "is-conflict" : ""}">${ICONS.user} ${escapeHtml(task.owner.includes("Chưa chốt") ? "Chưa chốt" : task.owner)}</span>
+                    <span class="meta-inline num">${ICONS.bell} ${escapeHtml(task.checkIn || "—")}</span>
+                    <span class="meta-inline num">${ICONS.flag} ${escapeHtml(task.deadline)}</span>
                   </div>
-
-                  <div class="field">
-                    <label for="b-check-${task.id}">Thời gian nhắc deadline</label>
-                    <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : task.checkGuessed ? "field-flag-warning" : ""}" id="b-check-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="checkIn">
-                      ${CHOTHOP_DATA.checkSlots
-                        .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
-                        .join("")}
-                    </select>
-                  </div>
-
-                  <div class="field">
-                    <label for="b-due-${task.id}">Deadline</label>
-                    <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="b-due-${task.id}" data-opt="b" data-task-id="${task.id}" data-field="deadline">
-                      ${CHOTHOP_DATA.deadlines
-                        .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
-                        .join("")}
-                    </select>
-                  </div>
-
-                  <div class="field field-span-4">
-                    <div class="field-label-row">
-                      <label for="b-spec-${task.id}">Mô tả & công cụ</label>
-                      ${
-                        task.specGuessed
-                          ? `<span class="pill pill-warning">${escapeHtml(task.specGuessNote)}</span>`
-                          : ""
-                      }
-                    </div>
-                    <input class="input ${task.specGuessed ? "field-flag-warning" : ""}" id="b-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" data-opt="b" data-task-id="${task.id}" data-field="spec">
-                  </div>
-                </div>
-
-                ${
-                  conflict
-                    ? `
-                  <div class="linter-box linter-danger">
-                    <span>${escapeHtml(conflict.message)} · đổi người hoặc dời mốc sang T5</span>
-                  </div>
-                `
-                    : ""
-                }
-
-                ${
-                  (task.specGuessed || task.ownerGuessed) && task.chips && task.chips.length
-                    ? `
-                  <div class="chip-row">
-                    ${task.chips
-                      .map(
-                        (chip, cIdx) => `
-                      <button class="chip" data-action="b-apply-chip" data-task-id="${task.id}" data-chip-idx="${cIdx}" type="button">
-                        ${escapeHtml(chip.label)}
-                      </button>
-                    `
-                      )
-                      .join("")}
-                    <button class="chip chip-dismiss" data-action="b-reject-guess" data-task-id="${task.id}" type="button">
-                      Từ chối gợi ý
-                    </button>
-                  </div>
-                `
-                    : ""
-                }
-              </article>
-            `;
+                </button>
+              `;
             })
             .join("")}
+
+          ${renderIconLegend()}
+
+          <!-- Paired Transcript Source Rail for Instant Verification -->
+          <div class="split-transcript-rail">
+            <div class="rail-head">
+              <span>Bản chép lời nguồn</span>
+              ${
+                opt.activeSourceId
+                  ? `<button class="text-btn" data-action="b-clear-source" type="button">Bỏ chọn</button>`
+                  : `<span class="mono">6 lượt</span>`
+              }
+            </div>
+            <div class="rail-scroll">
+              ${renderTranscript(opt.activeSourceId)}
+            </div>
+          </div>
+        </div>
+
+        <div class="split-detail">
+          <div class="detail-head">
+            <div class="detail-title-group">
+              <div class="detail-title-line">
+                <h2>${escapeHtml(activeTask.title)}</h2>
+                ${renderStatusIcon(activeStatusKind, activeStatusLabel)}
+              </div>
+              <div class="detail-sub-meta">
+                <span class="meta-inline ${activeConflict ? "is-conflict" : ""}">${ICONS.user} <strong>${escapeHtml(activeTask.owner)}</strong></span>
+                <span class="meta-inline num">${ICONS.bell} <strong>${escapeHtml(activeTask.checkIn || "Chưa đặt")}</strong></span>
+                <span class="meta-inline num">${ICONS.flag} <strong>${escapeHtml(activeTask.deadline)}</strong></span>
+              </div>
+            </div>
+            <div class="action-row">
+              ${
+                activeTask.ownerGuessed || activeConflict
+                  ? `<button class="source-btn is-conflict ${opt.activeSourceId === "t4" ? "active" : ""}" data-action="b-highlight-source" data-source-id="t4" type="button">Thi T4 [18:05]</button>`
+                  : ""
+              }
+              <button class="source-btn ${opt.activeSourceId === activeTask.sourceId ? "active" : ""}" data-action="b-highlight-source" data-source-id="${activeTask.sourceId}" type="button" title="Soi lời họp nguồn">
+                ${ICONS.quote} [${activeTask.sourceTime}]
+              </button>
+            </div>
+          </div>
+
+          <div class="task-fields">
+            <div class="field field-span-2">
+              <label for="b-owner-${activeTask.id}">${ICONS.user} Người phụ trách</label>
+              <select class="select ${activeTask.ownerGuessed || activeConflict ? "field-flag-conflict" : ""}" id="b-owner-${activeTask.id}" data-opt="b" data-task-id="${activeTask.id}" data-field="owner">
+                ${CHOTHOP_DATA.owners
+                  .map((o) => `<option value="${escapeHtml(o)}" ${activeTask.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="b-check-${activeTask.id}">${ICONS.bell} Thời gian nhắc deadline</label>
+              <select class="select ${activeConflict && activeConflict.checkIsT4 ? "field-flag-conflict" : activeTask.checkGuessed ? "field-flag-ai" : ""}" id="b-check-${activeTask.id}" data-opt="b" data-task-id="${activeTask.id}" data-field="checkIn">
+                ${CHOTHOP_DATA.checkSlots
+                  .map((s) => `<option value="${escapeHtml(s)}" ${activeTask.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="b-due-${activeTask.id}">${ICONS.flag} Deadline</label>
+              <select class="select ${activeConflict && activeConflict.dueIsT4 ? "field-flag-conflict" : ""}" id="b-due-${activeTask.id}" data-opt="b" data-task-id="${activeTask.id}" data-field="deadline">
+                ${CHOTHOP_DATA.deadlines
+                  .map((d) => `<option value="${escapeHtml(d)}" ${activeTask.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+
+            <div class="field field-span-2">
+              <div class="field-label-row">
+                <label for="b-spec-${activeTask.id}">${ICONS.ai} Mô tả & công cụ</label>
+                ${
+                  activeTask.specGuessed
+                    ? `<span class="st-badge-inline is-ink">${ICONS.ai} AI đề xuất · chưa nêu công cụ</span>`
+                    : ""
+                }
+              </div>
+              <input class="input ${activeTask.specGuessed ? "field-flag-ai" : ""}" id="b-spec-${activeTask.id}" type="text" value="${escapeHtml(activeTask.spec)}" data-opt="b" data-task-id="${activeTask.id}" data-field="spec">
+            </div>
+          </div>
+
+          ${
+            activeConflict
+              ? `
+            <div class="alert-strip is-conflict">
+              <span class="alert-strip-msg">
+                ${ICONS.cross}
+                <span>${escapeHtml(activeConflict.message)} · đổi người hoặc dời mốc sang T5</span>
+              </span>
+            </div>
+          `
+              : ""
+          }
+
+          ${
+            (activeTask.specGuessed || activeTask.ownerGuessed) && activeTask.chips && activeTask.chips.length
+              ? `
+            <div class="chip-row">
+              ${activeTask.chips
+                .map(
+                  (chip, cIdx) => `
+                <button class="choice-chip" data-action="b-apply-chip" data-task-id="${activeTask.id}" data-chip-idx="${cIdx}" type="button">
+                  ${escapeHtml(chip.label)}
+                </button>
+              `
+                )
+                .join("")}
+              <button class="choice-chip is-dismiss" data-action="b-reject-guess" data-task-id="${activeTask.id}" type="button">
+                Từ chối gợi ý
+              </button>
+            </div>
+          `
+              : ""
+          }
         </div>
       </div>
     `;
   }
 
-  /* Screen 2 — Option C: Autonomous Agent + Exception Hold */
-  function renderScreen2C() {
+  /* =========================================================================
+     Screen 2 — Option C: Editorial Split Plane + Live 2px Dock + Conflict Modal
+     (Preserves 100% of Hoàng Anh's 0baef64 Conflict Protection Logic)
+     ========================================================================= */
+  function renderScreen2C(rv) {
     const opt = state.opts.c;
     const autoTasks = opt.tasks.filter((t) => t.queue === "auto");
     const holdTasks = opt.tasks.filter((t) => t.queue === "hold");
+    const visibleTasks = [...autoTasks, ...holdTasks];
     const conflictingAutoTasks = autoTasks.filter((t) => Boolean(getKhanhExamConflict(t)));
     const hasBlockedAutoConflict = conflictingAutoTasks.length > 0 && !opt.conflictOverrideConfirmed;
 
+    const activeTask =
+      visibleTasks.find((t) => t.id === opt.selectedTaskId) ||
+      holdTasks[0] ||
+      autoTasks[0] ||
+      null;
+
+    const progressPct = Math.max(2, Math.round((opt.secondsLeft / AUTO_DISPATCH_SECONDS) * 100));
+    const mascotMode = hasBlockedAutoConflict || holdTasks.length > 0 ? (hasBlockedAutoConflict ? "c-alert" : "c") : "c";
+    const mascotCls =
+      !opt.manualAll && !opt.paused && !hasBlockedAutoConflict && autoTasks.length > 0
+        ? "mascot-ticking"
+        : "";
+
     return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot(mascotMode, mascotCls)}
+          <div class="page-title-block">
             <h1>Phân công tuần 2</h1>
-            <span class="pill ${opt.manualAll ? "pill-neutral" : conflictingAutoTasks.length ? "pill-negative" : "pill-positive"}">
+            <div class="page-meta-row">
+              <span>${opt.manualAll ? "Duyệt tay toàn bộ" : "Agent tự động"}</span>
               ${
-                opt.manualAll
-                  ? "Duyệt tay toàn bộ"
-                  : conflictingAutoTasks.length
-                  ? `${conflictingAutoTasks.length} việc trùng lịch T4`
-                  : "Agent tự động"
+                conflictingAutoTasks.length
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${conflictingAutoTasks.length} việc trùng lịch T4</span>`
+                  : holdTasks.length
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${holdTasks.length} việc tạm giữ</span>`
+                  : `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink">${ICONS.verified} Sẵn sàng gửi</span>`
               }
-            </span>
+            </div>
           </div>
         </div>
         <div class="action-row">
           ${
             opt.history.length
-              ? `<button class="btn btn-secondary btn-sm" data-action="undo" type="button">Hoàn tác</button>`
+              ? `<button class="btn btn-outline btn-sm" data-action="undo" type="button">Hoàn tác</button>`
               : ""
           }
           ${
             !opt.manualAll
-              ? `<button class="btn btn-secondary btn-sm" data-action="c-manual-all" type="button">Duyệt tay toàn bộ</button>`
+              ? `<button class="btn btn-outline btn-sm" data-action="c-manual-all" type="button">Duyệt tay toàn bộ</button>`
               : ""
           }
           <button class="btn btn-primary btn-sm" data-action="c-send-now" type="button" ${autoTasks.length ? "" : "disabled"}>
@@ -984,27 +1175,24 @@
       ${
         !opt.manualAll
           ? `
-        <div class="agent-bar ${hasBlockedAutoConflict ? "is-conflict" : opt.paused ? "is-paused" : ""}">
-          <div class="agent-bar-left">
-            <span class="countdown-box" id="agentCountdownValue">
-              ${
-                hasBlockedAutoConflict
-                  ? "Chặn tự gửi"
-                  : opt.paused
-                  ? "Đã tạm dừng"
-                  : formatCountdown(opt.secondsLeft)
-              }
-            </span>
-            <strong>${
-              hasBlockedAutoConflict
-                ? `Phát hiện việc giao Khánh trùng lịch thi Thứ Tư · Agent đã khóa tự gửi để chờ bạn xác nhận`
-                : opt.paused
-                ? `Đã dừng tự gửi · ${autoTasks.length} việc sẵn sàng, ${holdTasks.length} tạm giữ`
-                : `Tự gửi ${autoTasks.length} việc & cài lịch nhắc · ${holdTasks.length} việc đang tạm giữ`
-            }</strong>
-          </div>
-          <div class="action-row">
-            <button class="btn ${opt.paused || hasBlockedAutoConflict ? "btn-accent" : "btn-danger-outline"} btn-sm" data-action="c-toggle-pause" type="button">
+        <div class="mono-dock ${hasBlockedAutoConflict ? "is-conflict" : ""} ${rv ? "reveal d1" : ""}">
+          <div class="dock-progress-line ${hasBlockedAutoConflict ? "is-conflict" : opt.paused ? "is-paused" : ""}" id="agentProgressLine" style="width:${progressPct}%"></div>
+          <div class="dock-inner">
+            <div class="dock-left">
+              <span class="countdown-readout" id="agentCountdownValue">
+                ${hasBlockedAutoConflict ? "CHẶN" : opt.paused ? "DỪNG" : formatCountdown(opt.secondsLeft)}
+              </span>
+              <span class="dock-status">
+                ${
+                  hasBlockedAutoConflict
+                    ? "Phát hiện giao Khánh vào ngày thi T4 · Đã khóa tự gửi chờ xác nhận"
+                    : opt.paused
+                    ? `Đã tạm dừng · ${autoTasks.length} sẵn sàng, ${holdTasks.length} tạm giữ`
+                    : `Tự gửi ${autoTasks.length} việc & lịch nhắc · ${holdTasks.length} việc tạm giữ`
+                }
+              </span>
+            </div>
+            <button class="btn ${opt.paused || hasBlockedAutoConflict ? "btn-outline" : "btn-danger-outline"} btn-sm" data-action="c-toggle-pause" type="button">
               ${opt.paused || hasBlockedAutoConflict ? "Tiếp tục đếm ngược" : "Tạm dừng gửi"}
             </button>
           </div>
@@ -1013,34 +1201,269 @@
           : ""
       }
 
-      ${renderWeekTimeline(opt.tasks)}
+      ${renderScheduleStrip(opt.tasks, rv ? "reveal d1" : "")}
 
-      <section class="queue-section">
-        <div class="queue-head">
-          <h2>${opt.manualAll ? `Danh sách chờ duyệt tay (${autoTasks.length})` : `Tự gửi & Nhắc deadline (${autoTasks.length})`}</h2>
+      <div class="editorial-split ${rv ? "reveal d2" : ""}">
+        <div class="split-list">
+          <div class="split-group-label">
+            <span>${opt.manualAll ? "Chờ duyệt tay" : "Tự gửi & Nhắc"}</span>
+            <span class="mono">${autoTasks.length}</span>
+          </div>
+          ${
+            autoTasks.length
+              ? autoTasks.map((task, idx) => renderOptionCSplitRow(task, idx, activeTask)).join("")
+              : `<div class="roster-meta" style="padding:14px 16px">Chưa có việc nào trong hàng gửi.</div>`
+          }
+
+          ${
+            holdTasks.length
+              ? `
+            <div class="split-group-label" style="color:var(--conflict)">
+              <span>Tạm giữ · Cần bạn chốt</span>
+              <span class="mono">${holdTasks.length}</span>
+            </div>
+            ${holdTasks.map((task, idx) => renderOptionCSplitRow(task, autoTasks.length + idx, activeTask)).join("")}
+          `
+              : ""
+          }
+          ${renderIconLegend()}
+        </div>
+
+        <div class="split-detail">
+          ${activeTask ? renderOptionCDetail(activeTask, opt) : `<div class="roster-meta">Không còn đầu việc nào để xử lý.</div>`}
+        </div>
+      </div>
+
+      ${opt.conflictDialogMode ? renderOptionCConflictModal(opt, conflictingAutoTasks) : ""}
+    `;
+  }
+
+  function renderOptionCSplitRow(task, idx, activeTask) {
+    const conflict = getKhanhExamConflict(task);
+    const isHold = task.queue === "hold";
+    const isSelected = activeTask && activeTask.id === task.id;
+    const kind =
+      conflict || isHold
+        ? "alert"
+        : task.badge === "Bạn đã chốt" || task.badge === "Đã chỉnh"
+        ? "verified"
+        : task.confidence === "medium"
+        ? "ai"
+        : "ok";
+    const label = conflict
+      ? "Trùng lịch thi T4"
+      : isHold
+      ? "Tạm giữ · cần chốt"
+      : task.badge || "Sẵn sàng gửi";
+
+    return `
+      <button type="button" class="split-item ${isSelected ? "active" : ""} ${conflict || isHold ? "is-conflict" : ""}" data-action="select-task" data-opt="c" data-task-id="${task.id}">
+        <div class="split-item-top">
+          <span class="split-item-title">
+            <span class="row-num">0${idx + 1}</span>
+            <span>${escapeHtml(task.title)}</span>
+          </span>
+          ${renderStatusIcon(kind, label)}
+        </div>
+        <div class="split-item-meta">
+          <span class="meta-inline ${conflict || task.owner.includes("Chưa chốt") ? "is-conflict" : ""}">${ICONS.user} ${escapeHtml(task.owner.includes("Chưa chốt") ? "Chưa chốt" : task.owner)}</span>
+          <span class="meta-inline num">${ICONS.bell} ${escapeHtml(task.checkIn || "—")}</span>
+          <span class="meta-inline num">${ICONS.flag} ${escapeHtml(task.deadline)}</span>
+        </div>
+      </button>
+    `;
+  }
+
+  function renderOptionCDetail(task, opt) {
+    const conflict = getKhanhExamConflict(task);
+    const isHold = task.queue === "hold";
+    const activeSourceId =
+      opt.openQuoteTaskId === task.id ? opt.openQuoteSourceId || task.sourceId : task.sourceId;
+    const quoteObj = getTranscriptById(activeSourceId);
+    const isSwept = state.sweptQuoteKey === `c:${task.id}:${activeSourceId}`;
+
+    if (isHold) {
+      const ownerReady = task.owner && !task.owner.includes("Chưa chốt");
+      return `
+        <div class="detail-head" id="c-hold-${task.id}">
+          <div class="detail-title-group">
+            <div class="detail-title-line">
+              <h2>${escapeHtml(task.title)}</h2>
+              ${renderStatusIcon("alert", conflict ? "Trùng lịch T4" : "Đang tạm giữ")}
+            </div>
+            <div class="roster-meta">${escapeHtml(task.note || "Agent tạm giữ để bạn chốt trực tiếp")}</div>
+          </div>
+          <button class="source-btn ${isSwept ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
+            ${ICONS.quote} [${task.sourceTime}]
+          </button>
+        </div>
+
+        <div class="task-fields">
+          <div class="field field-span-2">
+            <label for="c-hold-owner-${task.id}">${ICONS.user} Chọn 1 người phụ trách</label>
+            <select class="select ${!ownerReady || conflict ? "field-flag-conflict" : ""}" id="c-hold-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
+              ${CHOTHOP_DATA.owners
+                .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-hold-check-${task.id}">${ICONS.bell} Thời gian nhắc deadline</label>
+            <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-conflict" : ""}" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
+              ${CHOTHOP_DATA.checkSlots
+                .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-hold-due-${task.id}">${ICONS.flag} Deadline</label>
+            <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-conflict" : ""}" id="c-hold-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
+              ${CHOTHOP_DATA.deadlines
+                .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
+                .join("")}
+            </select>
+          </div>
         </div>
 
         ${
-          autoTasks.length
-            ? autoTasks.map((task) => renderOptionCAutoRow(task, opt)).join("")
-            : `<div class="panel-muted">Chưa có đầu việc nào trong hàng chờ gửi.</div>`
+          conflict
+            ? `
+          <div class="alert-strip is-conflict">
+            <span class="alert-strip-msg">${ICONS.cross} <span>${escapeHtml(conflict.message)}</span></span>
+            <button class="source-btn is-conflict" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
+          </div>
+        `
+            : ""
         }
-      </section>
+
+        <div class="action-row">
+          <button class="btn ${conflict ? "btn-danger-outline" : "btn-primary"} btn-sm" data-action="c-approve-hold" data-task-id="${task.id}" type="button" ${ownerReady ? "" : "disabled"}>
+            ${conflict ? "Đưa vào hàng gửi (Trùng lịch T4)" : "Duyệt vào hàng gửi"}
+          </button>
+          <button class="text-btn" data-action="c-skip-hold" data-task-id="${task.id}" type="button">
+            Bỏ qua việc này
+          </button>
+        </div>
+
+        <div class="quote-block ${activeSourceId === "t4" ? "is-conflict" : ""} ${isSwept ? "swept" : ""}">
+          <div class="quote-head">
+            <span class="mono">Trích lời họp [${quoteObj.time}] · ${escapeHtml(quoteObj.speaker)}</span>
+          </div>
+          "${escapeHtml(quoteObj.text)}"
+        </div>
+      `;
+    }
+
+    // Auto-queue task detail view / inline edit
+    const statusKind = conflict
+      ? "alert"
+      : task.badge === "Bạn đã chốt" || task.badge === "Đã chỉnh"
+      ? "verified"
+      : task.confidence === "medium"
+      ? "ai"
+      : "ok";
+
+    return `
+      <div class="detail-head" id="c-row-${task.id}">
+        <div class="detail-title-group">
+          <div class="detail-title-line">
+            <h2>${escapeHtml(task.title)}</h2>
+            ${renderStatusIcon(statusKind, conflict ? "Trùng lịch T4" : task.badge)}
+          </div>
+          <div class="detail-sub-meta">
+            <span class="meta-inline ${conflict ? "is-conflict" : ""}">${ICONS.user} <strong>${escapeHtml(task.owner)}</strong></span>
+            <span class="meta-inline num">${ICONS.bell} <strong>${escapeHtml(task.checkIn || "—")}</strong></span>
+            <span class="meta-inline num">${ICONS.flag} <strong>${escapeHtml(task.deadline)}</strong></span>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="source-btn ${isSwept ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
+            ${ICONS.quote} [${task.sourceTime}]
+          </button>
+          <button class="btn btn-outline btn-sm" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">
+            ${task.editing ? "Xong" : "Sửa"}
+          </button>
+          ${
+            !opt.manualAll
+              ? `<button class="text-btn" data-action="c-move-hold" data-task-id="${task.id}" type="button">Giữ lại</button>`
+              : ""
+          }
+        </div>
+      </div>
 
       ${
-        holdTasks.length
+        task.editing
           ? `
-        <section class="queue-section">
-          <div class="queue-head">
-            <h2>Tạm giữ · Cần bạn chốt (${holdTasks.length})</h2>
+        <div class="task-fields">
+          <div class="field">
+            <label for="c-owner-${task.id}">${ICONS.user} Người phụ trách</label>
+            <select class="select ${conflict ? "field-flag-conflict" : ""}" id="c-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
+              ${CHOTHOP_DATA.owners
+                .filter((o) => !o.includes("Chưa chốt"))
+                .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
+                .join("")}
+            </select>
           </div>
-          ${holdTasks.map((task) => renderOptionCHoldCard(task, opt)).join("")}
-        </section>
+          <div class="field">
+            <label for="c-check-${task.id}">${ICONS.bell} Thời gian nhắc deadline</label>
+            <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-conflict" : ""}" id="c-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
+              ${CHOTHOP_DATA.checkSlots
+                .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-due-${task.id}">${ICONS.flag} Deadline</label>
+            <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-conflict" : ""}" id="c-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
+              ${CHOTHOP_DATA.deadlines
+                .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
+                .join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-dur-${task.id}">${ICONS.clock} Thời lượng</label>
+            <input class="input num" id="c-dur-${task.id}" type="text" value="${escapeHtml(task.duration)}" data-opt="c" data-task-id="${task.id}" data-field="duration">
+          </div>
+          <div class="field field-span-2">
+            <label for="c-spec-${task.id}">${ICONS.ai} Mô tả & công cụ</label>
+            <input class="input" id="c-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" data-opt="c" data-task-id="${task.id}" data-field="spec">
+          </div>
+        </div>
+      `
+          : `
+        <div class="spec-readout">${escapeHtml(task.spec)}</div>
+        ${
+          !conflict && task.note
+            ? `<div class="alert-strip"><span class="alert-strip-msg">${ICONS.ai} <span>${escapeHtml(task.note)}</span></span></div>`
+            : ""
+        }
+      `
+      }
+
+      ${
+        conflict
+          ? `
+        <div class="alert-strip is-conflict">
+          <span class="alert-strip-msg">${ICONS.cross} <span>${escapeHtml(conflict.message)}</span></span>
+          <div class="action-row">
+            <button class="source-btn is-conflict" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
+            ${
+              !task.editing
+                ? `<button class="text-btn" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">Đổi lịch</button>`
+                : ""
+            }
+          </div>
+        </div>
       `
           : ""
       }
 
-      ${opt.conflictDialogMode ? renderOptionCConflictModal(opt, conflictingAutoTasks) : ""}
+      <div class="quote-block ${activeSourceId === "t4" ? "is-conflict" : ""} ${isSwept ? "swept" : ""}">
+        <div class="quote-head">
+          <span class="mono">Trích lời họp [${quoteObj.time}] · ${escapeHtml(quoteObj.speaker)}</span>
+        </div>
+        "${escapeHtml(quoteObj.text)}"
+      </div>
     `;
   }
 
@@ -1056,51 +1479,49 @@
     const examQuote = getTranscriptById("t4");
     const headingText =
       mode === "approve-hold"
-        ? "Cảnh báo trùng lịch trước khi đưa lên hàng gửi"
+        ? "Trùng lịch trước khi đưa lên hàng gửi"
         : mode === "resume-auto"
-        ? "Cảnh báo trùng lịch trước khi bật lại tự gửi"
-        : "Cảnh báo trùng lịch trước khi đẩy phân công";
+        ? "Trùng lịch trước khi bật lại tự gửi"
+        : "Trùng lịch trước khi gửi phân công";
 
     const leadText =
       mode === "approve-hold"
-        ? "Đầu việc này đang giao cho Khánh vào ngày Thứ Tư — ngày Khánh đã báo bận thi giữa kỳ cả ngày:"
+        ? "Đầu việc này đang giao cho Khánh vào ngày Thứ Tư — ngày Khánh đã báo thi giữa kỳ cả ngày:"
         : mode === "resume-auto"
         ? "Hàng chờ tự động đang chứa đầu việc giao cho Khánh vào ngày Thứ Tư (Khánh bận thi cả ngày):"
-        : "Trước khi đẩy lên nhóm chat, hệ thống phát hiện đầu việc giao cho Khánh trùng ngày bận cả ngày Thứ Tư:";
+        : "Hệ thống phát hiện đầu việc giao cho Khánh trùng ngày thi giữa kỳ cả ngày Thứ Tư:";
 
     return `
       <div class="conflict-modal-backdrop" data-action="c-backdrop-close" role="presentation">
         <section class="conflict-modal" role="alertdialog" aria-modal="true" aria-labelledby="conflictModalTitle">
           <div class="conflict-modal-head">
-            <div class="title-line">
-              <h2 id="conflictModalTitle">${escapeHtml(headingText)}</h2>
-              <span class="pill pill-negative">Khánh bận cả ngày T4</span>
-            </div>
+            <h2 id="conflictModalTitle"><span style="color:var(--conflict)">${ICONS.cross}</span> ${escapeHtml(headingText)}</h2>
+            <span class="st-badge-inline is-conflict">Khánh bận T4</span>
           </div>
 
           <div class="conflict-modal-body">
             <p class="conflict-lead">${escapeHtml(leadText)}</p>
 
-            <div class="conflict-task-list">
-              ${targetTasks
-                .map((t) => {
-                  const c = getKhanhExamConflict(t);
-                  return `
-                    <div class="conflict-task-item">
-                      <div class="chat-task-top">
-                        <strong>${escapeHtml(t.title)}</strong>
-                        <span class="pill pill-negative">${escapeHtml(c ? c.slotSummary : "Thứ Tư")}</span>
-                      </div>
-                      <div class="roster-meta">Người nhận: <strong>${escapeHtml(t.owner)}</strong> · Mô tả: ${escapeHtml(t.spec || "—")}</div>
+            ${targetTasks
+              .map((t) => {
+                const c = getKhanhExamConflict(t);
+                return `
+                  <div class="conflict-task-item">
+                    <div class="delivery-task-top">
+                      <strong>${escapeHtml(t.title)}</strong>
+                      <span class="st-badge-inline is-conflict num">${escapeHtml(c ? c.slotSummary : "Thứ Tư")}</span>
                     </div>
-                  `;
-                })
-                .join("")}
-            </div>
+                    <div class="roster-meta">${escapeHtml(t.owner)} · ${escapeHtml(t.spec || "—")}</div>
+                  </div>
+                `;
+              })
+              .join("")}
 
-            <div class="quote-drawer">
-              <span class="mono">[${examQuote.time}]</span>
-              <strong>${escapeHtml(examQuote.speaker)}:</strong> "${escapeHtml(examQuote.text)}"
+            <div class="quote-block is-conflict">
+              <div class="quote-head">
+                <span class="mono">[${examQuote.time}] · ${escapeHtml(examQuote.speaker)}</span>
+              </div>
+              "${escapeHtml(examQuote.text)}"
             </div>
           </div>
 
@@ -1119,13 +1540,13 @@
               <button class="btn btn-primary btn-sm" data-action="c-resolve-conflict" type="button">
                 Quay lại đổi lịch / người nhận
               </button>
-              <button class="btn btn-secondary btn-sm" data-action="c-hold-conflicting" type="button">
+              <button class="btn btn-outline btn-sm" data-action="c-hold-conflicting" type="button">
                 Chuyển về Tạm giữ
               </button>
               <button class="btn btn-danger-outline btn-sm" data-action="${
                 mode === "resume-auto" ? "c-confirm-force-resume" : "c-confirm-force-send"
               }" type="button">
-                ${mode === "resume-auto" ? "Vẫn bật tự gửi" : "Vẫn đẩy lên nhóm chat"}
+                ${mode === "resume-auto" ? "Vẫn bật tự gửi" : "Vẫn gửi phân công"}
               </button>
             `
             }
@@ -1135,224 +1556,21 @@
     `;
   }
 
-  function renderOptionCAutoRow(task, opt) {
-    const conflict = getKhanhExamConflict(task);
-    const pillClass = conflict
-      ? "pill-negative"
-      : task.confidence === "high"
-      ? "pill-positive"
-      : task.confidence === "medium"
-      ? "pill-warning"
-      : "pill-neutral";
-    const badgeLabel = conflict ? "Trùng lịch T4" : task.badge;
-    const rowStateClass = conflict
-      ? "is-danger"
-      : task.confidence === "medium"
-      ? "is-warning"
-      : "";
-    const activeSourceId =
-      opt.openQuoteTaskId === task.id ? opt.openQuoteSourceId || task.sourceId : null;
-    const quoteObj = activeSourceId ? getTranscriptById(activeSourceId) : null;
-
-    return `
-      <article class="queue-row ${rowStateClass}" id="c-row-${task.id}">
-        <div class="queue-row-top">
-          <div class="queue-summary">
-            <h3>${escapeHtml(task.title)}</h3>
-            <span class="pill ${pillClass}">${escapeHtml(badgeLabel)}</span>
-            ${
-              !conflict && task.note
-                ? `<span class="roster-meta">${escapeHtml(task.note)}</span>`
-                : ""
-            }
-          </div>
-          <div class="action-row">
-            <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === task.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
-              [${task.sourceTime}]
-            </button>
-            <button class="btn btn-secondary btn-sm" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">
-              ${task.editing ? "Xong" : "Sửa"}
-            </button>
-            ${
-              !opt.manualAll
-                ? `<button class="text-btn" data-action="c-move-hold" data-task-id="${task.id}" type="button">Giữ lại</button>`
-                : ""
-            }
-          </div>
-        </div>
-
-        ${
-          task.editing
-            ? `
-          <div class="task-fields">
-            <div class="field">
-              <label for="c-owner-${task.id}">Người phụ trách</label>
-              <select class="select ${conflict ? "field-flag-danger" : ""}" id="c-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
-                ${CHOTHOP_DATA.owners
-                  .filter((o) => !o.includes("Chưa chốt"))
-                  .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
-                  .join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-check-${task.id}">Thời gian nhắc deadline</label>
-              <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : ""}" id="c-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
-                ${CHOTHOP_DATA.checkSlots
-                  .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Không nhắc —"}</option>`)
-                  .join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-due-${task.id}">Deadline</label>
-              <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="c-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
-                ${CHOTHOP_DATA.deadlines
-                  .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
-                  .join("")}
-              </select>
-            </div>
-            <div class="field">
-              <label for="c-dur-${task.id}">Thời lượng</label>
-              <input class="input num" id="c-dur-${task.id}" type="text" value="${escapeHtml(task.duration)}" data-opt="c" data-task-id="${task.id}" data-field="duration">
-            </div>
-            <div class="field field-span-4">
-              <label for="c-spec-${task.id}">Mô tả & công cụ</label>
-              <input class="input" id="c-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" data-opt="c" data-task-id="${task.id}" data-field="spec">
-            </div>
-          </div>
-        `
-            : `
-          <div class="queue-meta-strip">
-            <span>Người nhận: <strong>${escapeHtml(task.owner)}</strong></span>
-            <span>Công cụ / đầu ra: <strong>${escapeHtml(task.spec)}</strong></span>
-            <span class="num">Thời gian nhắc deadline: <strong>${escapeHtml(task.checkIn || "—")}</strong></span>
-            <span class="num">Hạn: <strong>${escapeHtml(task.deadline)}</strong></span>
-          </div>
-        `
-        }
-
-        ${
-          conflict
-            ? `
-          <div class="linter-box linter-danger">
-            <span>${escapeHtml(conflict.message)}</span>
-            <div class="linter-actions">
-              <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === conflict.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
-              ${
-                !task.editing
-                  ? `<button class="text-btn" data-action="c-toggle-edit" data-task-id="${task.id}" type="button">Đổi lịch</button>`
-                  : ""
-              }
-            </div>
-          </div>
-        `
-            : ""
-        }
-
-        ${
-          quoteObj
-            ? `<div class="quote-drawer"><span class="mono">[${quoteObj.time}]</span> <strong>${escapeHtml(quoteObj.speaker)}:</strong> "${escapeHtml(quoteObj.text)}"</div>`
-            : ""
-        }
-      </article>
-    `;
-  }
-
-  function renderOptionCHoldCard(task, opt) {
-    const conflict = getKhanhExamConflict(task);
-    const activeSourceId =
-      opt.openQuoteTaskId === task.id ? opt.openQuoteSourceId || task.sourceId : null;
-    const quoteObj = activeSourceId ? getTranscriptById(activeSourceId) : null;
-    const ownerReady = task.owner && !task.owner.includes("Chưa chốt");
-
-    return `
-      <article class="hold-card" id="c-hold-${task.id}">
-        <div class="queue-row-top">
-          <div class="queue-summary">
-            <h3>${escapeHtml(task.title)}</h3>
-            <span class="pill pill-negative">${conflict ? "Trùng lịch T4" : "Không tự gửi"}</span>
-            <span class="roster-meta">${escapeHtml(task.note)}</span>
-          </div>
-          <div class="action-row">
-            <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === task.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
-              [${task.sourceTime}]
-            </button>
-          </div>
-        </div>
-
-        <div class="task-fields">
-          <div class="field field-span-2">
-            <label for="c-hold-owner-${task.id}">Chọn 1 người phụ trách</label>
-            <select class="select ${!ownerReady || conflict ? "field-flag-danger" : ""}" id="c-hold-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
-              ${CHOTHOP_DATA.owners
-                .map((o) => `<option value="${escapeHtml(o)}" ${task.owner === o ? "selected" : ""}>${escapeHtml(o)}</option>`)
-                .join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label for="c-hold-check-${task.id}">Thời gian nhắc deadline</label>
-            <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-danger" : ""}" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
-              ${CHOTHOP_DATA.checkSlots
-                .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
-                .join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label for="c-hold-due-${task.id}">Deadline</label>
-            <select class="select ${conflict && conflict.dueIsT4 ? "field-flag-danger" : ""}" id="c-hold-due-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="deadline">
-              ${CHOTHOP_DATA.deadlines
-                .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
-                .join("")}
-            </select>
-          </div>
-        </div>
-
-        ${
-          conflict
-            ? `
-          <div class="linter-box linter-danger">
-            <span>${escapeHtml(conflict.message)}</span>
-            <div class="linter-actions">
-              <button class="source-btn ${opt.openQuoteTaskId === task.id && activeSourceId === conflict.sourceId ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${conflict.sourceId}" type="button">[${conflict.sourceTime}]</button>
-            </div>
-          </div>
-        `
-            : ""
-        }
-
-        ${
-          quoteObj
-            ? `<div class="quote-drawer"><span class="mono">[${quoteObj.time}]</span> <strong>${escapeHtml(quoteObj.speaker)}:</strong> "${escapeHtml(quoteObj.text)}"</div>`
-            : ""
-        }
-
-        <div class="action-row">
-          <button class="btn ${conflict ? "btn-danger-outline" : "btn-primary"} btn-sm" data-action="c-approve-hold" data-task-id="${task.id}" type="button" ${ownerReady ? "" : "disabled"}>
-            ${conflict ? "Đưa vào hàng gửi (Trùng lịch T4)" : "Duyệt vào hàng gửi"}
-          </button>
-          <button class="text-btn" data-action="c-skip-hold" data-task-id="${task.id}" type="button">
-            Bỏ qua việc này
-          </button>
-        </div>
-      </article>
-    `;
-  }
-
+  /* =========================================================================
+     Screen 3 — Email & Discord/Teams Delivery + Automated Reminder Preview
+     ========================================================================= */
   function getMemberByName(name) {
     return (
       CHOTHOP_DATA.members.find((m) => m.name === name) || {
         name: name || "Thành viên",
         email: "nhom@nhom.edu.vn",
-        avatarClass: "avatar-minh",
         initial: (name || "N").charAt(0).toUpperCase()
       }
     );
   }
 
   function buildPlainCopyText(tasks) {
-    const lines = [
-      "[Nhóm Đồ án AI] Chốt phân công tuần 2 · Review Mentor T6 17:00",
-      ""
-    ];
+    const lines = ["[Nhóm Đồ án AI] Chốt phân công tuần 2 · Review Mentor T6 17:00", ""];
     tasks.forEach((t, idx) => {
       lines.push(
         `${idx + 1}. ${t.title} — @${t.owner} | ${t.spec || "—"} | Nhắc: ${t.checkIn || "Chưa đặt"} | Hạn: ${t.deadline}`
@@ -1372,35 +1590,35 @@
       .map((m) => `${m.name} <${m.email}>`)
       .join(", ");
 
-    const headTitle = isEmail
-      ? "Email phân công tuần 2"
-      : "#do-an-ai · Discord / Teams";
-
     const headerBar = `
-      <div class="chat-preview-head">
-        <strong>${escapeHtml(headTitle)}</strong>
-        <div class="action-row">
-          <div class="channel-switch" role="tablist" aria-label="Kênh gửi">
-            <button class="channel-btn ${isEmail ? "active" : ""}" data-action="set-channel" data-channel="email" type="button">Email</button>
-            <button class="channel-btn ${!isEmail ? "active" : ""}" data-action="set-channel" data-channel="chat" type="button">Discord / Teams</button>
-          </div>
-          <button class="btn btn-secondary btn-sm" data-action="copy-summary" type="button">Sao chép tin</button>
+      <div class="delivery-head">
+        <div class="hairline-tabs hairline-tabs-sm" id="channelTabs" role="tablist" aria-label="Kênh gửi">
+          <div class="hairline-bar"></div>
+          <button class="hairline-tab ${isEmail ? "active" : ""}" data-action="set-channel" data-channel="email" type="button">
+            ${ICONS.mail} Email
+          </button>
+          <button class="hairline-tab ${!isEmail ? "active" : ""}" data-action="set-channel" data-channel="chat" type="button">
+            ${ICONS.chat} Discord / Teams
+          </button>
         </div>
+        <button class="btn btn-outline btn-sm" data-action="copy-summary" type="button" style="margin-bottom:6px">
+          Sao chép tin
+        </button>
       </div>
     `;
 
     const heldBanner = heldTasks.length
       ? `
-        <div class="linter-box linter-danger">
-          <span>Chưa gửi: ${heldTasks.map((t) => escapeHtml(t.title)).join(", ")} (đang giữ chờ chốt)</span>
-          <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Xử lý ngay</button>
+        <div class="alert-strip is-conflict" style="margin-top:12px">
+          <span class="alert-strip-msg">${ICONS.cross} <span>Chưa gửi: ${heldTasks.map((t) => escapeHtml(t.title)).join(", ")} (đang giữ)</span></span>
+          <button class="btn btn-outline btn-sm" data-action="back-to-edit" type="button">Xử lý ngay</button>
         </div>
       `
       : "";
 
     if (isEmail) {
       return `
-        <section class="chat-preview">
+        <section>
           ${headerBar}
           <div class="email-meta">
             <div class="email-meta-row">
@@ -1416,72 +1634,82 @@
               <span class="email-meta-val"><strong>[Đồ án AI] Chốt phân công tuần 2 · Review Mentor T6 17:00</strong></span>
             </div>
           </div>
-          <div class="chat-preview-body">
+
+          <div class="delivery-list">
             ${sentTasks
-              .map(
-                (t, idx) => {
-                  const sentConflict = getKhanhExamConflict(t);
-                  return `
-              <div class="chat-task-item">
-                <div class="chat-task-top">
-                  <strong>${idx + 1}. ${escapeHtml(t.title)}</strong>
-                  <div class="action-row">
-                    ${sentConflict ? `<span class="pill pill-warning">Giao vào T4 (Khánh thi)</span>` : ""}
-                    <span class="pill ${t.owner.includes("Chưa chốt") ? "pill-negative" : "pill-neutral"}">${escapeHtml(t.owner)}</span>
+              .map((t, idx) => {
+                const sentConflict = getKhanhExamConflict(t);
+                const missingOwner = t.owner.includes("Chưa chốt");
+                const stKind = sentConflict || missingOwner ? "alert" : "verified";
+                const stLabel = sentConflict
+                  ? "Trùng lịch thi T4 của Khánh"
+                  : missingOwner
+                  ? "Chưa chốt 1 người nhận"
+                  : "Đã chốt";
+                return `
+                  <div class="delivery-task-row">
+                    <div class="delivery-task-top">
+                      <strong><span class="row-num">0${idx + 1}</span> ${escapeHtml(t.title)}</strong>
+                      <div class="action-row">
+                        ${sentConflict ? `<span class="st-badge-inline is-conflict">Thi T4</span>` : ""}
+                        ${renderStatusIcon(stKind, stLabel)}
+                      </div>
+                    </div>
+                    <div class="delivery-task-spec">${escapeHtml(t.spec || "—")}</div>
+                    <div class="delivery-task-meta">
+                      <span class="meta-inline ${missingOwner || sentConflict ? "is-conflict" : ""}">${ICONS.user} <strong>${escapeHtml(t.owner)}</strong></span>
+                      <span class="meta-inline num">${ICONS.bell} <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
+                      <span class="meta-inline num">${ICONS.flag} <strong>${escapeHtml(t.deadline)}</strong></span>
+                    </div>
                   </div>
-                </div>
-                <div>${escapeHtml(t.spec || "—")}</div>
-                <div class="chat-task-meta num">
-                  <span>Thời gian nhắc deadline: <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
-                  <span>Deadline: <strong>${escapeHtml(t.deadline)}</strong></span>
-                  ${t.duration ? `<span>Thời lượng: <strong>${escapeHtml(t.duration)}</strong></span>` : ""}
-                </div>
-              </div>
-            `;
-                }
-              )
+                `;
+              })
               .join("")}
-            ${heldBanner}
           </div>
+          ${heldBanner}
         </section>
       `;
     }
 
     return `
-      <section class="chat-preview">
+      <section>
         ${headerBar}
-        <div class="chat-thread">
-          <div class="chat-bubble">
-            <div class="chat-bubble-head">
-              <span class="chat-sender">
-                <span class="avatar avatar-minh" aria-hidden="true">${isAutoC ? "B" : "M"}</span>
-                <span>${escapeHtml(isAutoC ? "Bot ChốtHọp" : "Minh (Bạn)")}</span>
-                <span class="mono">20:32</span>
-              </span>
-              <span class="pill pill-neutral">Đã ghim</span>
-            </div>
+        <div class="chat-bubble">
+          <div class="chat-bubble-head">
+            <span class="chat-sender">
+              <span class="avatar avatar-lead" aria-hidden="true">${isAutoC ? "B" : "M"}</span>
+              <span>${escapeHtml(isAutoC ? "Bot ChốtHọp" : "Minh (Bạn)")}</span>
+              <span class="mono roster-meta">20:32 · #do-an-ai</span>
+            </span>
+            ${renderStatusIcon("verified", "Đã ghim trong kênh")}
+          </div>
+
+          <div class="delivery-list">
             ${sentTasks
               .map(
                 (t, idx) => `
-              <div class="chat-task-item">
-                <div class="chat-task-top">
-                  <span><strong>${idx + 1}. ${escapeHtml(t.title)}</strong> · <span class="mention">@${escapeHtml(t.owner)}</span></span>
-                  <span class="mono">Hạn ${escapeHtml(t.deadline)}</span>
+              <div class="delivery-task-row">
+                <div class="delivery-task-top">
+                  <span><strong>0${idx + 1}. ${escapeHtml(t.title)}</strong> · <span class="mention">@${escapeHtml(t.owner)}</span></span>
+                  <span class="meta-inline num">${ICONS.flag} ${escapeHtml(t.deadline)}</span>
                 </div>
-                <div>${escapeHtml(t.spec || "—")}</div>
-                <div class="chat-task-meta num">
-                  <span>Nhắc tự động: <strong>${escapeHtml(t.checkIn || "Chưa đặt")}</strong></span>
+                <div class="delivery-task-spec">${escapeHtml(t.spec || "—")}</div>
+                <div class="delivery-task-meta">
+                  <span class="meta-inline num">${ICONS.bell} ${escapeHtml(t.checkIn || "Chưa đặt")}</span>
                 </div>
               </div>
             `
               )
               .join("")}
-            <div class="reminder-reply-row">
-              <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đã xác nhận nhận việc" type="button">Đã nhận việc (0/${sentTasks.length})</button>
-            </div>
           </div>
-          ${heldBanner}
+
+          <div>
+            <button class="btn btn-outline btn-sm" data-action="sim-reply" data-reply="Đã xác nhận nhận việc" type="button">
+              Đã nhận việc (0/${sentTasks.length})
+            </button>
+          </div>
         </div>
+        ${heldBanner}
       </section>
     `;
   }
@@ -1501,11 +1729,11 @@
       <div class="reminder-tabs">
         ${sentTasks
           .map((t, idx) => {
-            const label = t.checkIn
-              ? `${t.checkIn} · ${t.owner}`
-              : `Chưa đặt · ${t.owner}`;
+            const shortOwner = t.owner.includes("Chưa chốt") ? "Chưa chốt" : t.owner;
+            const label = t.checkIn ? `${t.checkIn} · ${shortOwner}` : `Chưa đặt · ${shortOwner}`;
             return `
               <button class="reminder-tab ${idx === safeIdx ? "active" : ""} ${t.checkIn ? "" : "is-missing"}" data-action="select-reminder-tab" data-idx="${idx}" type="button">
+                ${t.checkIn ? ICONS.bell : ICONS.cross}
                 <span class="num">${escapeHtml(label)}</span>
               </button>
             `;
@@ -1517,11 +1745,9 @@
     let bodyHtml = "";
     if (!hasReminder) {
       bodyHtml = `
-        <div class="reminder-body">
-          <div class="linter-box linter-warning">
-            <span>Chưa đặt thời gian nhắc deadline cho <strong>${escapeHtml(task.owner)}</strong> — sẽ không gửi thông báo nhắc tự động.</span>
-            <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Đặt giờ nhắc</button>
-          </div>
+        <div class="alert-strip is-conflict">
+          <span class="alert-strip-msg">${ICONS.cross} <span>Chưa đặt giờ nhắc cho <strong>${escapeHtml(task.owner)}</strong> — sẽ không gửi thông báo tự động.</span></span>
+          <button class="btn btn-outline btn-sm" data-action="back-to-edit" type="button">Đặt giờ nhắc</button>
         </div>
       `;
     } else if (isEmail) {
@@ -1529,7 +1755,7 @@
         <div class="email-meta">
           <div class="email-meta-row">
             <span class="email-meta-label">Gửi lúc</span>
-            <span class="email-meta-val num"><strong>${escapeHtml(task.checkIn)}</strong> · Tự động đính kèm lịch Google (.ics)</span>
+            <span class="email-meta-val num"><strong>${escapeHtml(task.checkIn)}</strong> · Đính kèm lịch (.ics)</span>
           </div>
           <div class="email-meta-row">
             <span class="email-meta-label">Tới</span>
@@ -1540,46 +1766,41 @@
             <span class="email-meta-val"><strong>[Nhắc deadline] ${escapeHtml(task.title)} — Hạn ${escapeHtml(task.deadline)}</strong></span>
           </div>
         </div>
-        <div class="reminder-body">
-          <p class="reminder-copy">
-            Chào <strong>${escapeHtml(task.owner)}</strong>, sắp tới hạn <strong>${escapeHtml(task.deadline)}</strong> cho mục <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}). Cập nhật nhanh trạng thái để nhóm bám tiến độ:
-          </p>
-          <div class="reminder-reply-row">
-            <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">Đúng tiến độ</button>
-            <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">Đang kẹt · Báo Minh</button>
-          </div>
+        <p class="reminder-copy">
+          Chào <strong>${escapeHtml(task.owner)}</strong>, sắp tới hạn <strong>${escapeHtml(task.deadline)}</strong> cho mục <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}). Cập nhật nhanh trạng thái:
+        </p>
+        <div class="action-row">
+          <button class="btn btn-outline btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">${ICONS.check} Đúng tiến độ</button>
+          <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">${ICONS.cross} Đang kẹt · Báo Minh</button>
         </div>
       `;
     } else {
       bodyHtml = `
-        <div class="chat-thread">
-          <div class="chat-bubble">
-            <div class="chat-bubble-head">
-              <span class="chat-sender">
-                <span class="avatar avatar-minh" aria-hidden="true">B</span>
-                <span>Bot ChốtHọp</span>
-                <span class="mono">${escapeHtml(task.checkIn)}</span>
-              </span>
-              <span class="pill pill-neutral">#do-an-ai</span>
-            </div>
-            <p class="reminder-copy">
-              <span class="mention">@${escapeHtml(task.owner)}</span> đến giờ nhắc deadline: <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}) · Hạn <strong>${escapeHtml(task.deadline)}</strong>.
-            </p>
-            <div class="reminder-reply-row">
-              <button class="btn btn-secondary btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">Đúng tiến độ</button>
-              <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">Đang kẹt · Báo Minh</button>
-            </div>
+        <div class="chat-bubble">
+          <div class="chat-bubble-head">
+            <span class="chat-sender">
+              <span class="avatar avatar-lead" aria-hidden="true">B</span>
+              <span>Bot ChốtHọp</span>
+              <span class="mono roster-meta">${escapeHtml(task.checkIn)} · #do-an-ai</span>
+            </span>
+          </div>
+          <p class="reminder-copy" style="margin:4px 0">
+            <span class="mention">@${escapeHtml(task.owner)}</span> đến giờ nhắc deadline: <strong>${escapeHtml(task.title)}</strong> (${escapeHtml(task.spec || "—")}) · Hạn <strong>${escapeHtml(task.deadline)}</strong>.
+          </p>
+          <div class="action-row">
+            <button class="btn btn-outline btn-sm" data-action="sim-reply" data-reply="Đúng tiến độ" type="button">${ICONS.check} Đúng tiến độ</button>
+            <button class="btn btn-danger-outline btn-sm" data-action="sim-reply" data-reply="Đang kẹt · Đã báo Minh" type="button">${ICONS.cross} Đang kẹt · Báo Minh</button>
           </div>
         </div>
       `;
     }
 
     return `
-      <section class="chat-preview">
-        <div class="chat-preview-head">
-          <strong>${isEmail ? "Xem trước Email nhắc deadline tự động" : "Xem trước Bot nhắc deadline tự động"}</strong>
-          <span class="pill ${scheduledCount === sentTasks.length ? "pill-positive" : "pill-warning"} num">
-            ${scheduledCount}/${sentTasks.length} lịch nhắc
+      <section>
+        <div class="pane-head">
+          <h2>${isEmail ? "Email nhắc deadline tự động" : "Bot nhắc deadline tự động"}</h2>
+          <span class="st-badge-inline ${scheduledCount === sentTasks.length ? "is-ink" : "is-conflict"} num">
+            ${scheduledCount === sentTasks.length ? ICONS.check : ICONS.cross} ${scheduledCount}/${sentTasks.length} lịch nhắc
           </span>
         </div>
         ${tabsHtml}
@@ -1588,18 +1809,11 @@
     `;
   }
 
-  /* Screen 3 — Result / User Decision & Recovery (Unified across A, B, C) */
-  function renderScreen3(optKey) {
+  function renderScreen3(optKey, rv) {
     const opt = state.opts[optKey];
     const nextOpt = getNextOptionId();
-    const sentTasks =
-      optKey === "c"
-        ? opt.tasks.filter((t) => t.queue === "auto")
-        : opt.tasks;
-    const heldTasks =
-      optKey === "c"
-        ? opt.tasks.filter((t) => t.queue === "hold")
-        : [];
+    const sentTasks = optKey === "c" ? opt.tasks.filter((t) => t.queue === "auto") : opt.tasks;
+    const heldTasks = optKey === "c" ? opt.tasks.filter((t) => t.queue === "hold") : [];
     const scheduledCount = sentTasks.filter((t) => Boolean(t.checkIn)).length;
     const isEmail = state.deliveryChannel === "email";
     const channelLabel = isEmail ? "Email" : "kênh #do-an-ai";
@@ -1607,33 +1821,38 @@
     const isSent = opt.resultMode === "sent";
     const isRecalled = opt.resultMode === "recalled";
 
-    let bannerClass = "status-banner-preview";
-    let bannerText = isEmail
+    let statusText = isEmail
       ? `Xem trước Email phân công & ${scheduledCount} lịch nhắc tự động`
       : `Xem trước tin nhắn #do-an-ai & ${scheduledCount} lịch nhắc tự động`;
+    let statusIcon = ICONS.mail;
+
     if (isSent) {
-      bannerClass = "status-banner-sent";
-      bannerText =
+      statusIcon = ICONS.verified;
+      statusText =
         optKey === "c" && opt.dispatchedByAuto
-          ? `Agent đã gửi ${sentTasks.length}/${opt.tasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc${heldTasks.length ? ` · ${heldTasks.length} việc đang giữ lại` : ""}`
+          ? `Agent đã gửi ${sentTasks.length}/${opt.tasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc${heldTasks.length ? ` · ${heldTasks.length} việc đang giữ` : ""}`
           : `Đã gửi ${sentTasks.length} việc qua ${channelLabel} & đặt ${scheduledCount} lịch nhắc tự động`;
     } else if (isRecalled) {
-      bannerClass = "status-banner-recalled";
-      bannerText = `Đã thu hồi bản gửi & hủy lịch nhắc tự động`;
+      statusIcon = ICONS.cross;
+      statusText = "Đã thu hồi bản gửi & hủy lịch nhắc tự động";
     }
 
     return `
-      <div class="title-row">
-        <div class="title-block">
-          <div class="title-line">
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot(isSent ? "done" : optKey)}
+          <div class="page-title-block">
             <h1>${isSent ? "Đã gửi phân công & đặt lịch nhắc" : isRecalled ? "Đã thu hồi" : "Xác nhận trước khi gửi"}</h1>
+            <div class="page-meta-row">
+              <span>${escapeHtml(CHOTHOP_DATA.optionsMeta[optKey].expectationTag)}</span>
+            </div>
           </div>
         </div>
         <div class="action-row">
           ${
             !isSent
               ? `
-            <button class="btn btn-secondary btn-sm" data-action="back-to-edit" type="button">Quay lại chỉnh sửa</button>
+            <button class="btn btn-outline btn-sm" data-action="back-to-edit" type="button">Quay lại sửa</button>
             <button class="btn btn-primary btn-sm" data-action="confirm-send" type="button">
               ${isEmail ? "Gửi Email & đặt lịch nhắc" : "Gửi kênh chat & đặt lịch nhắc"}
             </button>
@@ -1643,32 +1862,35 @@
         </div>
       </div>
 
-      <div class="status-banner ${bannerClass}">
-        <strong>${escapeHtml(bannerText)}</strong>
+      <div class="status-strip ${isRecalled ? "is-conflict" : ""} ${rv ? "reveal d1" : ""}">
+        <div class="status-strip-left">
+          <span>${statusIcon}</span>
+          <span>${escapeHtml(statusText)}</span>
+        </div>
         ${
           state.deleteAfterSend && isSent
-            ? `<span class="pill pill-neutral">Đã xóa bản ghi gốc</span>`
+            ? `<span class="meta-inline">${ICONS.check} Đã xóa bản ghi gốc</span>`
             : ""
         }
       </div>
 
-      <div class="result-grid">
-        <div class="result-main">
+      <div class="result-split ${rv ? "reveal d2" : ""}">
+        <div class="result-col">
           ${renderDeliveryCard(optKey, opt, sentTasks, heldTasks)}
         </div>
 
-        <div class="result-side">
+        <div class="result-col">
           ${renderReminderPreviewCard(sentTasks)}
 
-          <aside class="recovery-panel">
-            <h3>Kiểm soát & Phục hồi</h3>
+          <aside class="recovery-section">
+            <h2 class="section-label" style="margin-bottom:4px">Kiểm soát & Phục hồi</h2>
             <div class="recovery-actions">
               ${
                 isSent
                   ? `<button class="btn btn-danger-outline" data-action="recall-send" type="button">Thu hồi & Hủy lịch nhắc</button>`
                   : ""
               }
-              <button class="btn btn-secondary" data-action="back-to-edit" type="button">
+              <button class="btn btn-outline" data-action="back-to-edit" type="button">
                 Chỉnh sửa lại phân công
               </button>
               ${
@@ -1689,157 +1911,191 @@
     `;
   }
 
-  function renderSidebarAndTabs() {
-    const seq = getSequence();
-    const sidebar = document.getElementById("sidebar");
-    const mobileMenuBtn = document.getElementById("mobileMenuBtn");
-    const sidebarNav = document.getElementById("sidebarOptNav");
-    const sidebarNavLabel = document.getElementById("sidebarNavLabel");
-    const mobileTabs = document.getElementById("mobileOptTabs");
-    const sheet = document.getElementById("mainSheet");
-
-    const isIntro = state.view === "intro";
-    sidebar.hidden = isIntro;
-    mobileMenuBtn.hidden = isIntro;
-    mobileTabs.hidden = isIntro;
-    sheet.classList.toggle("is-intro", isIntro);
-
-    if (isIntro) return;
-
-    const unlocked = canBrowseOptions();
-
-    if (unlocked) {
-      sidebarNavLabel.textContent = "Chọn & xem lại A / B / C";
-      sidebarNav.innerHTML =
-        seq
-          .map((optId, idx) => {
-            const meta = CHOTHOP_DATA.optionsMeta[optId];
-            const isActive = state.view === "option" && state.currentOpt === optId;
-            const isDone = state.opts[optId].completed;
-            return `
-              <button class="nav-item ${isActive ? "active" : ""}" data-action="switch-opt" data-opt="${optId}" type="button">
-                <span class="nav-item-main">
-                  <span class="nav-order-tag">${idx + 1}.</span>
-                  <span>${escapeHtml(meta.code)}</span>
-                </span>
-                ${isDone ? `<span class="nav-done-dot" aria-label="Đã xong"></span>` : ""}
-              </button>
-            `;
-          })
-          .join("") +
-        `
-          <button class="nav-item ${state.view === "compare" ? "active" : ""}" data-action="go-compare" type="button">
-            <span class="nav-item-main">
-              <span>So sánh & Chọn</span>
-            </span>
-          </button>
-        `;
-
-      mobileTabs.innerHTML =
-        seq
-          .map((optId) => {
-            const meta = CHOTHOP_DATA.optionsMeta[optId];
-            const isActive = state.view === "option" && state.currentOpt === optId;
-            return `
-              <button class="btn btn-sm ${isActive ? "btn-primary" : "btn-secondary"}" data-action="switch-opt" data-opt="${optId}" type="button">
-                ${escapeHtml(meta.code.replace("Option ", ""))}
-              </button>
-            `;
-          })
-          .join("") +
-        `
-          <button class="btn btn-sm ${state.view === "compare" ? "btn-primary" : "btn-secondary"}" data-action="go-compare" type="button">
-            Chọn
-          </button>
-        `;
-    } else {
-      const doneCount = getCompletedCount();
-      sidebarNavLabel.textContent = `Tiến độ (${doneCount}/3)`;
-      sidebarNav.innerHTML = seq
-        .map((optId, idx) => {
-          const isCurrent = state.currentOpt === optId;
-          const isDone = state.opts[optId].completed;
-          const statusText = isDone ? "Xong" : isCurrent ? "Đang làm" : "Chưa mở";
-          const rowClass = isCurrent ? "is-current" : isDone ? "is-done" : "";
-          return `
-            <div class="progress-step ${rowClass}" aria-current="${isCurrent ? "step" : "false"}">
-              <span class="nav-item-main">
-                <span class="nav-order-tag">${idx + 1}.</span>
-                <span>Lượt ${idx + 1}</span>
-              </span>
-              <span class="progress-state-label">${statusText}</span>
-            </div>
-          `;
-        })
-        .join("");
-
-      mobileTabs.innerHTML = `<span class="mobile-progress-pill num">Lượt ${getCurrentTurnNumber()} / 3</span>`;
-    }
-
-    const rosterList = document.getElementById("rosterList");
-    rosterList.innerHTML = CHOTHOP_DATA.members
-      .map(
-        (m) => `
-        <li class="roster-row">
-          <div class="roster-person">
-            <span class="avatar ${m.avatarClass}" aria-hidden="true">${m.initial}</span>
-            <div>
-              <div class="roster-name">${escapeHtml(m.name)}</div>
-              <div class="roster-meta">${escapeHtml(m.role)}</div>
-            </div>
-          </div>
-          ${m.flag ? `<span class="roster-flag">${escapeHtml(m.flag)}</span>` : ""}
-        </li>
-      `
-      )
-      .join("");
-  }
-
-  function renderStepBar() {
-    const stepBar = document.getElementById("stepBar");
-    if (state.view !== "option") {
-      stepBar.hidden = true;
-      stepBar.innerHTML = "";
-      return;
-    }
-
-    stepBar.hidden = false;
-    const optKey = state.currentOpt;
-    const opt = state.opts[optKey];
-    const meta = CHOTHOP_DATA.optionsMeta[optKey];
-
-    const steps = [
-      { id: 1, label: "1. Cuộc họp" },
-      { id: 2, label: "2. Chốt việc" },
-      { id: 3, label: "3. Kết quả" }
+  /* =========================================================================
+     Post-3/3 Comparison & Final Selection Screen (Swiss 3-Column Hairline)
+     ========================================================================= */
+  function renderCompareScreen(rv) {
+    const cards = [
+      {
+        id: "a",
+        code: "Option A",
+        tag: "Tự soạn · AI rà lỗi",
+        desc: "Tự chỉnh bảng phân công và chủ động bấm kiểm tra lỗi mơ hồ khi cần."
+      },
+      {
+        id: "b",
+        code: "Option B",
+        tag: "Bản nháp · Cùng sửa",
+        desc: "AI phác nháp song song lời họp, đánh dấu các ô suy đoán để rà và chốt."
+      },
+      {
+        id: "c",
+        code: "Option C",
+        tag: "Agent tự động · Tạm giữ",
+        desc: "Tự xếp hàng gửi có đếm ngược cho việc rõ, tạm giữ riêng mục rủi ro chờ duyệt."
+      }
     ];
 
-    const rightTag = canBrowseOptions()
-      ? meta.code
-      : `Lượt ${getCurrentTurnNumber()} / 3`;
+    return `
+      <div class="page-head ${rv}">
+        <div class="page-head-left">
+          ${renderMascot("done")}
+          <div class="page-title-block">
+            <h1>Chọn phương án phù hợp nhất</h1>
+            <div class="page-meta-row">
+              <span class="st-badge-inline is-ink num">${ICONS.verified} Đã xong 3 / 3</span>
+              <span class="page-meta-sep">·</span>
+              <span>Chọn 1 phương án cho nhóm bạn hoặc mở xem lại bất kỳ phương án nào</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    stepBar.innerHTML = `
-      <div class="step-tabs">
-        ${steps
-          .map(
-            (s) => `
-          <button
-            class="step-tab ${opt.step === s.id ? "active" : ""}"
-            data-action="goto-step"
-            data-step="${s.id}"
-            type="button"
-            ${s.id === 3 && !opt.completed && opt.step < 3 ? "disabled" : ""}
-          >
-            ${s.label}
-          </button>
-        `
-          )
+      <div class="compare-cols ${rv ? "reveal d1" : ""}">
+        ${cards
+          .map((c) => {
+            const isChosen = state.chosenOption === c.id;
+            return `
+              <article class="compare-col ${isChosen ? "is-selected" : ""}">
+                <div class="compare-col-head">
+                  ${renderMascot(isChosen ? "done" : c.id)}
+                  ${isChosen ? renderStatusIcon("verified", "Đã chọn") : ""}
+                </div>
+                <div>
+                  <h2>${escapeHtml(c.code)}</h2>
+                  <div class="roster-meta" style="margin-top:2px">${escapeHtml(c.tag)}</div>
+                </div>
+                <p class="compare-desc">${escapeHtml(c.desc)}</p>
+                <div class="compare-actions">
+                  <button class="btn ${isChosen ? "btn-primary" : "btn-outline"} btn-sm" data-action="choose-final-opt" data-opt="${c.id}" type="button">
+                    ${isChosen ? `Đã chọn ${c.code}` : `Chọn ${c.code}`}
+                  </button>
+                  <button class="btn btn-ghost btn-sm" data-action="switch-opt" data-opt="${c.id}" type="button">
+                    Xem lại
+                  </button>
+                </div>
+              </article>
+            `;
+          })
           .join("")}
       </div>
-      <span class="step-right-tag num">${escapeHtml(rightTag)}</span>
+
+      ${
+        state.chosenOption
+          ? `
+        <div class="status-strip" style="margin-top:20px">
+          <div class="status-strip-left">
+            ${ICONS.verified}
+            <span>Bạn đã chọn <strong>${CHOTHOP_DATA.optionsMeta[state.chosenOption].code}</strong> · Sẵn sàng trao đổi với người điều phối.</span>
+          </div>
+          <button class="btn btn-outline btn-sm" data-action="reset-all" type="button">
+            Đặt lại cho người thử tiếp theo
+          </button>
+        </div>
+      `
+          : ""
+      }
     `;
   }
 
+  /* =========================================================================
+     Topbar Hairline Tabs & Gliding 1.5px Ink Bar Measurement
+     ========================================================================= */
+  function renderTopBar() {
+    const topTabs = document.getElementById("topTabs");
+    const topNavSlot = document.getElementById("topNavSlot");
+    const mainSheet = document.getElementById("mainSheet");
+    const seq = getSequence();
+    const unlocked = canBrowseOptions();
+
+    mainSheet.classList.toggle("is-intro", state.view === "intro");
+
+    if (state.view === "intro") {
+      if (state.topTabMode !== "intro") {
+        topTabs.innerHTML = "";
+        state.topTabMode = "intro";
+      }
+      topNavSlot.innerHTML = `<span class="turn-tag">Mentor: T6 17:00</span>`;
+      return;
+    }
+
+    if (state.view === "compare") {
+      if (state.topTabMode !== "compare") {
+        topTabs.innerHTML = `
+          <div class="hairline-bar"></div>
+          ${seq
+            .map(
+              (optId) => `
+            <button class="hairline-tab" data-action="switch-opt" data-opt="${optId}" type="button">
+              ${escapeHtml(CHOTHOP_DATA.optionsMeta[optId].code)}
+            </button>
+          `
+            )
+            .join("")}
+          <button class="hairline-tab active" data-action="go-compare" type="button">So sánh & Chọn</button>
+        `;
+        state.topTabMode = "compare";
+      } else {
+        topTabs.querySelectorAll(".hairline-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.action === "go-compare");
+        });
+      }
+      topNavSlot.innerHTML = `<span class="turn-tag">3 / 3</span>`;
+      return;
+    }
+
+    // state.view === "option"
+    const opt = state.opts[state.currentOpt];
+    if (state.topTabMode !== "option") {
+      topTabs.innerHTML = `
+        <div class="hairline-bar"></div>
+        <button class="hairline-tab" data-action="goto-step" data-step="1" type="button"><span class="tab-idx">01</span> Cuộc họp</button>
+        <button class="hairline-tab" data-action="goto-step" data-step="2" type="button"><span class="tab-idx">02</span> Chốt việc</button>
+        <button class="hairline-tab" data-action="goto-step" data-step="3" type="button"><span class="tab-idx">03</span> Kết quả</button>
+      `;
+      state.topTabMode = "option";
+    }
+
+    topTabs.querySelectorAll(".hairline-tab").forEach((btn) => {
+      const stepNum = Number(btn.dataset.step);
+      btn.classList.toggle("active", opt.step === stepNum);
+      btn.disabled = stepNum === 3 && !opt.completed && opt.step < 3;
+    });
+
+    if (unlocked) {
+      topNavSlot.innerHTML = `
+        <div class="opt-mini-switch" aria-label="Chuyển phương án">
+          ${seq
+            .map((optId) => {
+              const isAct = state.currentOpt === optId;
+              return `<button class="opt-mini-btn ${isAct ? "active" : ""}" data-action="switch-opt" data-opt="${optId}" type="button">${optId.toUpperCase()}</button>`;
+            })
+            .join("")}
+          <button class="opt-mini-btn" data-action="go-compare" type="button">Chọn</button>
+        </div>
+      `;
+    } else {
+      topNavSlot.innerHTML = `<span class="turn-tag">Lượt ${getCurrentTurnNumber()} / 3</span>`;
+    }
+  }
+
+  function syncHairlineBars() {
+    document.querySelectorAll(".hairline-tabs").forEach((nav) => {
+      const bar = nav.querySelector(".hairline-bar");
+      const active = nav.querySelector(".hairline-tab.active");
+      if (!bar) return;
+      if (active) {
+        bar.style.width = `${active.offsetWidth}px`;
+        bar.style.transform = `translateX(${active.offsetLeft}px)`;
+      } else {
+        bar.style.width = "0px";
+      }
+    });
+  }
+
+  /* =========================================================================
+     Facilitator Drawer (Alt + F — Unchanged Pedagogical Content)
+     ========================================================================= */
   function renderFacilitatorDrawer() {
     const backdrop = document.getElementById("facilitatorBackdrop");
     backdrop.hidden = !state.facilitatorOpen;
@@ -1854,7 +2110,7 @@
           ${Object.entries(CHOTHOP_DATA.orderPresets)
             .map(
               ([key, preset]) => `
-            <button class="btn btn-sm ${state.orderKey === key ? "btn-primary" : "btn-secondary"}" data-action="set-order" data-order="${key}" type="button">
+            <button class="btn btn-sm ${state.orderKey === key ? "btn-primary" : "btn-outline"}" data-action="set-order" data-order="${key}" type="button">
               ${escapeHtml(preset.label)}
             </button>
           `
@@ -1866,10 +2122,10 @@
       <div class="fac-block">
         <h3>Chế độ điều phối</h3>
         <div class="order-btn-row">
-          <button class="btn btn-sm btn-secondary" data-action="toggle-unlock" type="button">
+          <button class="btn btn-sm btn-outline" data-action="toggle-unlock" type="button">
             ${state.unlockAll ? "Khóa lại tuần tự 1→2→3" : "Mở khóa nhanh A / B / C"}
           </button>
-          <button class="btn btn-sm btn-secondary" data-action="go-intro" type="button">
+          <button class="btn btn-sm btn-outline" data-action="go-intro" type="button">
             Về màn dẫn dắt
           </button>
         </div>
@@ -1908,37 +2164,48 @@
     `;
   }
 
+  /* =========================================================================
+     Master Render Loop (Route-Aware Reveal — No Flashing on Micro-Edits)
+     ========================================================================= */
   function render() {
-    renderSidebarAndTabs();
-    renderStepBar();
+    renderTopBar();
+
+    const routeKey =
+      state.view === "option"
+        ? `option:${state.currentOpt}:${state.opts[state.currentOpt].step}`
+        : state.view;
+    const shouldReveal = routeKey !== state.lastRouteKey;
+    state.lastRouteKey = routeKey;
+    const rv = shouldReveal ? "reveal" : "";
 
     const root = document.getElementById("screenRoot");
 
     if (state.view === "intro") {
-      root.innerHTML = renderIntroScreen();
+      root.innerHTML = renderIntroScreen(rv);
     } else if (state.view === "compare") {
-      root.innerHTML = renderCompareScreen();
+      root.innerHTML = renderCompareScreen(rv);
     } else {
       const optKey = state.currentOpt;
       const opt = state.opts[optKey];
       if (opt.step === 1) {
-        root.innerHTML = renderScreen1(optKey);
+        root.innerHTML = renderScreen1(optKey, rv);
       } else if (opt.step === 2) {
-        if (optKey === "a") root.innerHTML = renderScreen2A();
-        else if (optKey === "b") root.innerHTML = renderScreen2B();
-        else root.innerHTML = renderScreen2C();
+        if (optKey === "a") root.innerHTML = renderScreen2A(rv);
+        else if (optKey === "b") root.innerHTML = renderScreen2B(rv);
+        else root.innerHTML = renderScreen2C(rv);
       } else {
-        root.innerHTML = renderScreen3(optKey);
+        root.innerHTML = renderScreen3(optKey, rv);
       }
     }
 
     renderFacilitatorDrawer();
     syncCountdown();
 
-    const sidebar = document.getElementById("sidebar");
-    const sbBackdrop = document.getElementById("sidebarBackdrop");
-    sidebar.classList.toggle("open", state.mobileMenuOpen && state.view !== "intro");
-    sbBackdrop.hidden = !(state.mobileMenuOpen && state.view !== "intro");
+    if (state.scanPulse) {
+      state.scanPulse = false;
+    }
+
+    requestAnimationFrame(syncHairlineBars);
   }
 
   function resetAll() {
@@ -1949,18 +2216,20 @@
     state.deliveryChannel = "email";
     state.previewReminderIdx = 0;
     state.deleteAfterSend = true;
+    state.sweptQuoteKey = null;
     state.opts = {
       a: createOptionAState(),
       b: createOptionBState(),
       c: createOptionCState()
     };
     state.currentOpt = getSequence()[0];
-    state.mobileMenuOpen = false;
     showToast("Đã đặt lại về màn hình bối cảnh ban đầu");
     render();
   }
 
-  /* Global Click Delegation */
+  /* =========================================================================
+     Global Click Delegation
+     ========================================================================= */
   document.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
@@ -1968,6 +2237,20 @@
     const action = btn.dataset.action;
     const optKey = state.currentOpt;
     const opt = state.opts[optKey];
+
+    if (action === "select-task") {
+      const targetOpt = state.opts[btn.dataset.opt];
+      if (targetOpt) {
+        targetOpt.selectedTaskId = btn.dataset.taskId;
+        state.sweptQuoteKey = null;
+        if (btn.dataset.opt === "b") {
+          const picked = targetOpt.tasks.find((t) => t.id === btn.dataset.taskId);
+          if (picked) targetOpt.activeSourceId = picked.sourceId;
+        }
+        render();
+      }
+      return;
+    }
 
     if (action === "begin-session") {
       state.view = "option";
@@ -2003,7 +2286,6 @@
       stopCountdown();
       if (canBrowseOptions()) {
         state.view = "compare";
-        state.mobileMenuOpen = false;
         render();
       }
       return;
@@ -2022,7 +2304,6 @@
       state.currentOpt = btn.dataset.opt;
       state.view = "option";
       state.opts[state.currentOpt].step = 1;
-      state.mobileMenuOpen = false;
       render();
       return;
     }
@@ -2032,7 +2313,6 @@
       stopCountdown();
       state.currentOpt = btn.dataset.opt;
       state.view = "option";
-      state.mobileMenuOpen = false;
       render();
       return;
     }
@@ -2070,10 +2350,7 @@
     }
 
     if (action === "copy-summary") {
-      const sentTasks =
-        optKey === "c"
-          ? opt.tasks.filter((t) => t.queue === "auto")
-          : opt.tasks;
+      const sentTasks = optKey === "c" ? opt.tasks.filter((t) => t.queue === "auto") : opt.tasks;
       const text = buildPlainCopyText(sentTasks);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).catch(() => {});
@@ -2151,6 +2428,13 @@
     /* Option A Actions */
     if (action === "a-toggle-linter") {
       opt.linterActive = !opt.linterActive;
+      if (opt.linterActive) {
+        state.scanPulse = true;
+        const firstFlagged = opt.tasks.find(
+          (t) => evaluateTaskIssuesA(t).filter((iss) => !opt.dismissedIssues[iss.key]).length > 0
+        );
+        if (firstFlagged) opt.selectedTaskId = firstFlagged.id;
+      }
       render();
       return;
     }
@@ -2161,19 +2445,12 @@
       return;
     }
 
-    if (action === "a-toggle-quote") {
-      const tid = btn.dataset.taskId;
-      opt.openQuoteTaskId = opt.openQuoteTaskId === tid ? null : tid;
-      render();
-      return;
-    }
-
     if (action === "a-show-source") {
       const tid = btn.dataset.taskId;
       const sid = btn.dataset.sourceId;
-      const t = opt.tasks.find((item) => item.id === tid);
-      if (t) t.sourceId = sid;
       opt.openQuoteTaskId = tid;
+      opt.openQuoteSourceId = sid;
+      state.sweptQuoteKey = `a:${tid}:${sid}`;
       render();
       return;
     }
@@ -2189,8 +2466,10 @@
       const sid = btn.dataset.sourceId;
       opt.activeSourceId = opt.activeSourceId === sid ? null : sid;
       render();
-      const targetRow = document.querySelector(`[data-transcript-id="${sid}"]`);
-      if (targetRow) targetRow.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (opt.activeSourceId) {
+        const targetRow = document.querySelector(`[data-transcript-id="${sid}"]`);
+        if (targetRow) targetRow.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
       return;
     }
 
@@ -2258,7 +2537,7 @@
       return;
     }
 
-    /* Option C Actions */
+    /* Option C Actions (100% Preserved from Hoàng Anh's 0baef64) */
     if (action === "c-backdrop-close") {
       if (e.target === btn) {
         opt.conflictDialogMode = null;
@@ -2308,13 +2587,9 @@
     if (action === "c-toggle-quote") {
       const tid = btn.dataset.taskId;
       const sid = btn.dataset.sourceId || null;
-      if (opt.openQuoteTaskId === tid && opt.openQuoteSourceId === sid) {
-        opt.openQuoteTaskId = null;
-        opt.openQuoteSourceId = null;
-      } else {
-        opt.openQuoteTaskId = tid;
-        opt.openQuoteSourceId = sid;
-      }
+      opt.openQuoteTaskId = tid;
+      opt.openQuoteSourceId = sid;
+      state.sweptQuoteKey = `c:${tid}:${sid}`;
       render();
       return;
     }
@@ -2401,6 +2676,8 @@
       pushHistory("c");
       const task = opt.tasks.find((t) => t.id === btn.dataset.taskId);
       if (task) task.queue = "skipped";
+      const remaining = opt.tasks.find((t) => t.queue === "hold" || t.queue === "auto");
+      opt.selectedTaskId = remaining ? remaining.id : null;
       render();
       return;
     }
@@ -2437,13 +2714,10 @@
       opt.conflictDialogTaskId = null;
       opt.paused = true;
       if (firstConflict) {
+        opt.selectedTaskId = firstConflict.id;
         firstConflict.editing = true;
       }
       render();
-      if (firstConflict) {
-        const rowEl = document.getElementById(`c-row-${firstConflict.id}`);
-        if (rowEl) rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
       return;
     }
 
@@ -2482,7 +2756,7 @@
       opt.resultMode = "sent";
       opt.dispatchedByAuto = false;
       opt.completed = true;
-      showToast("Đã xác nhận đẩy bản phân công vào nhóm chat");
+      showToast("Đã xác nhận gửi bản phân công");
       render();
       return;
     }
@@ -2534,7 +2808,6 @@
 
   document.getElementById("facilitatorTrigger").addEventListener("click", () => {
     state.facilitatorOpen = true;
-    state.mobileMenuOpen = false;
     render();
   });
 
@@ -2550,15 +2823,7 @@
     }
   });
 
-  document.getElementById("mobileMenuBtn").addEventListener("click", () => {
-    state.mobileMenuOpen = !state.mobileMenuOpen;
-    render();
-  });
-
-  document.getElementById("sidebarBackdrop").addEventListener("click", () => {
-    state.mobileMenuOpen = false;
-    render();
-  });
+  window.addEventListener("resize", syncHairlineBars);
 
   document.addEventListener("keydown", (e) => {
     if (e.altKey && (e.key === "f" || e.key === "F")) {
