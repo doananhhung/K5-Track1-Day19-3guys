@@ -112,3 +112,27 @@
 - **Chống thiên lệch thứ tự (*Counterbalancing*)**: Dùng 3 link luân phiên (`?order=abc` cho `P01`, `?order=bca` cho `P02`, `?order=cab` cho `P03`). Thanh chọn phương án mặc định khóa theo tuần tự `Lượt 1 / 3 -> 2 / 3 -> 3 / 3` và chỉ mở màn *So sánh & Chọn* sau khi hoàn tất cả 3 lượt.
 - **Kỷ luật không dẫn dắt**: Bảng *Ghi chú điều phối* (`Alt + F`) mặc định luôn ẩn; chỉ dùng câu hỏi mở khi người thử im lặng kéo dài, không chỉ tay vào nút tính năng.
 - **Đặt lại giữa các phiên**: Bấm nút **Đặt lại** ở góc trên phải để khôi phục dữ liệu mẫu về Màn hình Intro.
+
+### 5.4. Timeline 20 phút cho mỗi phiên (Chặng 6)
+
+| Phút | Hoạt động | Người điều phối làm gì |
+| :---: | :--- | :--- |
+| 0–2 | Mở đầu & câu hỏi bối cảnh | Đọc *Opening Script*, hỏi đúng 1 *Relevant Context Question* (mục 5.1). |
+| 2–14 | Trải nghiệm A/B/C (~4 phút/option) | Mở link theo thứ tự đã chốt (`?order=abc` / `bca` / `cab`), giao *Outcome Task* nguyên văn một lần, sau đó chỉ quan sát và ghi theo 7 tiêu điểm (mục 5.2). |
+| 14–18 | Phỏng vấn so sánh | Hỏi 3 câu so sánh (mục 5.5). |
+| 18–20 | Hoàn thiện Feedback Note | Người điều phối tự rà ghi chép, tách 4 tầng *Observed / Interpreted / Decided / Still unproven*. |
+
+### 5.5. Câu hỏi so sánh (phút 14–18)
+
+1. *"Đặt mình vào tình huống công việc thực tế này, bạn sẽ chọn sử dụng Option A, Option B hay Option C? Vì sao?"*
+2. *"Ở phương án bạn vừa chọn, bạn muốn tự tay làm khâu nào nhất và sẵn lòng giao cho AI tự làm khâu nào?"*
+3. *"Điểm nào ở phương án bạn vừa chọn khiến bạn vẫn thấy lấn cấn, lo lắng hoặc chưa thật sự thoải mái?"*
+
+### 5.6. Quy tắc điều phối & câu hỏi cứu hộ
+
+- **Quy tắc**: Chỉ tester cầm chuột/bàn phím · cùng một *Outcome Task* cho cả A/B/C · không giải thích icon/nút (xem mục *Do not explain* trong *Ghi chú điều phối*, `Alt + F`) · không lấp khoảng lặng · không hỏi *"Bạn có thích không?"* · khi bị hỏi *"Cái này hoạt động thế nào?"* thì hỏi lại *"Theo bạn, nó nên hoạt động thế nào là hợp lý nhất?"*.
+- **3 câu hỏi cứu hộ khi tester bế tắc**:
+  1. *"Bạn cứ thoải mái nói to những suy nghĩ đang xuất hiện trong đầu mình nhé."*
+  2. *"Bạn dự định sẽ làm gì tiếp theo trên màn hình này?"*
+  3. *"Theo cảm nhận của bạn, hệ thống nên phản hồi thế nào thì bạn sẽ thấy yên tâm nhất?"*
+- **Lưu ý khi đọc kết quả**: Nếu tester chưa từng trải qua bối cảnh ở câu hỏi 5.1, phản hồi chỉ dùng để tìm chỗ gãy tương tác, không dùng để khẳng định giá trị của giải pháp. Không kết luận thống kê trên cỡ mẫu 3 người.

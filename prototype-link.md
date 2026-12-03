@@ -16,7 +16,7 @@ Cả ba micro-prototype A, B và C (bản live `v16`) chạy trên một ứng d
 | Phiên kiểm thử | Facilitator -> Tester | Thứ tự | Link mở nhanh | Minh chứng ghi hình |
 | :--- | :--- | :---: | :--- | :--- |
 | **Phiên 1 (`P01`)** | Đoàn Anh Hùng -> Nguyễn Minh Quân (`2A202603794`) | `A -> B -> C` | https://doananhhung.github.io/K5-Track1-Day19-3guys/?order=abc | [VideoTraiNghiemSanPhamDay19.mp4](https://drive.google.com/file/d/1v03UzQeBFEGEsbYnKfMX2lQsv6nKB_FF/view?usp=sharing) (`05:05`) |
-| **Phiên 2 (`P02`)** | Nguyễn Quang Hiệp -> Đào Hồng Thắng (`2A202604076`) | `B -> C -> A` | https://doananhhung.github.io/K5-Track1-Day19-3guys/?order=bca | *[Chờ Nguyễn Quang Hiệp cập nhật]* |
+| **Phiên 2 (`P02`)** | Nguyễn Quang Hiệp -> Đào Hồng Thắng (`2A202604076`) | `B -> C -> A` | https://doananhhung.github.io/K5-Track1-Day19-3guys/?order=bca | Xem [prototype-feedback-2A202603509.md](./prototype-feedback-2A202603509.md) (thực tế chạy `A -> B -> C`) |
 | **Phiên 3 (`P03`)** | Nguyễn Hoàng Anh -> Nguyễn Ngọc Quang (`2A202603373`) | `C -> A -> B` | https://doananhhung.github.io/K5-Track1-Day19-3guys/?order=cab | Xem [prototype-feedback-2A202603385.md](./prototype-feedback-2A202603385.md) |
 
 ## Hướng dẫn nhanh cho người điều phối và giảng viên
