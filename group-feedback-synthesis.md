@@ -1,7 +1,7 @@
 # Group Feedback Synthesis: Nhóm 3guys (Lab ngày 19)
 
 > [!NOTE]
-> **Trạng thái tổng hợp (3/3 phiên có dữ liệu thao tác)**: Đã tổng hợp dữ liệu thực địa từ [P01 (2A202603880)](./prototype-feedback-2A202603880.md) (Đoàn Anh Hùng dẫn, video `05:05`), [P02 (2A202603509)](./prototype-feedback-2A202603509.md) (Nguyễn Quang Hiệp dẫn) và [P03 (2A202603385)](./prototype-feedback-2A202603385.md) (Nguyễn Hoàng Anh dẫn). Cả nhóm cần xác nhận lại Next Change ở mục 2.
+> **Trạng thái tổng hợp (đã hoàn tất 3/3 phiên và chốt Group Next Change)**: Tổng hợp từ 3 phiên kiểm thử độc lập [P01 (2A202603880)](./prototype-feedback-2A202603880.md) (Đoàn Anh Hùng dẫn, video `05:05`), [P02 (2A202603509)](./prototype-feedback-2A202603509.md) (Nguyễn Quang Hiệp dẫn) và [P03 (2A202603385)](./prototype-feedback-2A202603385.md) (Nguyễn Hoàng Anh dẫn).
 
 ---
 
@@ -17,12 +17,9 @@
 
 ---
 
-## 2. Quyết định hành động tiếp theo
+## 2. Quyết định hành động tiếp theo của cả nhóm (Đã chốt)
 
-> [!IMPORTANT]
-> Mục này là **bản đề xuất dựa trên hành vi quan sát được ở cả 3 phiên**. Cả nhóm cần xác nhận lại trước khi nộp.
-
-- **Đúng một Next Change đề xuất cho vòng tiếp theo**:
+- **Đúng một Group Next Change nhóm thống nhất chốt cho vòng tiếp theo**:
   > **Mọi trường do AI tự suy đoán (thông tin không có trong lời họp, như công cụ `Figma` / `Code React` của Việc 2) phải được người điều phối xác nhận bằng 1 chạm ngay trên dòng đầu việc trước khi gửi. Trường chưa xác nhận sẽ chặn nút gửi của đầu việc đó (ở B) hoặc tự chuyển đầu việc sang *Tạm giữ* (ở C), thay vì chỉ gắn viền nét đứt `AI gợi ý`.**
 
 - **Dữ kiện thực tế từ 3 phiên dẫn tới quyết định này**:

@@ -117,12 +117,12 @@
 
 | Phút | Hoạt động | Người điều phối làm gì |
 | :---: | :--- | :--- |
-| 0–2 | Mở đầu & câu hỏi bối cảnh | Đọc *Opening Script*, hỏi đúng 1 *Relevant Context Question* (mục 5.1). |
-| 2–14 | Trải nghiệm A/B/C (~4 phút/option) | Mở link theo thứ tự đã chốt (`?order=abc` / `bca` / `cab`), giao *Outcome Task* nguyên văn một lần, sau đó chỉ quan sát và ghi theo 7 tiêu điểm (mục 5.2). |
-| 14–18 | Phỏng vấn so sánh | Hỏi 3 câu so sánh (mục 5.5). |
-| 18–20 | Hoàn thiện Feedback Note | Người điều phối tự rà ghi chép, tách 4 tầng *Observed / Interpreted / Decided / Still unproven*. |
+| 0-2 | Mở đầu & câu hỏi bối cảnh | Đọc *Opening Script*, hỏi đúng 1 *Relevant Context Question* (mục 5.1). |
+| 2-14 | Trải nghiệm A/B/C (~4 phút/option) | Mở link theo thứ tự đã chốt (`?order=abc` / `bca` / `cab`), giao *Outcome Task* nguyên văn một lần, sau đó chỉ quan sát và ghi theo 7 tiêu điểm (mục 5.2). |
+| 14-18 | Phỏng vấn so sánh | Hỏi 3 câu so sánh (mục 5.5). |
+| 18-20 | Hoàn thiện Feedback Note | Người điều phối tự rà ghi chép, tách 4 tầng *Observed / Interpreted / Decided / Still unproven*. |
 
-### 5.5. Câu hỏi so sánh (phút 14–18)
+### 5.5. Câu hỏi so sánh (phút 14-18)
 
 1. *"Đặt mình vào tình huống công việc thực tế này, bạn sẽ chọn sử dụng Option A, Option B hay Option C? Vì sao?"*
 2. *"Ở phương án bạn vừa chọn, bạn muốn tự tay làm khâu nào nhất và sẵn lòng giao cho AI tự làm khâu nào?"*
