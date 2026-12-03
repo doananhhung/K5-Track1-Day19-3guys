@@ -7,71 +7,50 @@
   <title>ChốtHọp — Micro-Prototypes A / B / C (Nhóm 3guys)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=16">
 </head>
 
 <body>
-  <div class="app-frame">
-    <!-- Top Bar (48px on tinted frame, no divider to sidebar) -->
+  <div class="app-shell">
+    <!-- Ultra-clean 54px Editorial Topbar (Zero heavy sidebar) -->
     <header class="top-bar">
       <div class="top-bar-left">
-        <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Mở danh mục">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M2.5 4.5H15.5M2.5 9H15.5M2.5 13.5H15.5" stroke="currentColor" stroke-width="1.5"
-              stroke-linecap="round" />
-          </svg>
-        </button>
         <div class="brand-lockup">
-          <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <rect x="2" y="3" width="16" height="14" rx="3" stroke="#1b6c80" stroke-width="1.7" />
-            <path d="M6 8.5H14M6 12H10.5" stroke="#1b6c80" stroke-width="1.7" stroke-linecap="round" />
-            <circle cx="14" cy="12" r="1.5" fill="#1b6c80" />
+          <svg class="brand-mark" width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.25" y="3.25" width="15.5" height="13.5" rx="2.25" stroke="currentColor" stroke-width="1.65" />
+            <path d="M6 8.5H14M6 12H11" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
           </svg>
           <span class="brand-name">ChốtHọp</span>
         </div>
         <span class="scope-sep" aria-hidden="true">/</span>
-        <span class="scope-label">Nhóm Đồ án AI · Tuần 2</span>
+        <span class="scope-label">Tuần 2</span>
       </div>
 
-      <nav class="mobile-opt-tabs" id="mobileOptTabs" aria-label="Chọn phương án"></nav>
+      <!-- Center Gliding 1.5px Ink-Underline Tabs -->
+      <nav class="hairline-tabs" id="topTabs" aria-label="Điều hướng màn hình"></nav>
 
+      <!-- Right Controls: Turn indicator or Unlocked A/B/C switcher + Reset + Facilitator -->
       <div class="top-bar-right">
-        <span class="deadline-pill num">Mentor: T6 17:00</span>
-        <button class="btn btn-secondary btn-sm" id="resetBtn" type="button">Đặt lại</button>
+        <div class="top-nav-slot" id="topNavSlot"></div>
+        <button class="icon-ghost-btn" id="facilitatorTrigger" type="button" title="Ghi chú điều phối (Alt + F)" aria-label="Ghi chú điều phối">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 3.5H13M3 8H10.5M3 12.5H8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button class="btn btn-ghost btn-sm" id="resetBtn" type="button" title="Đặt lại phiên thử nghiệm">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 8a5.5 5.5 0 1 1 1.4 3.7M2.5 12V8.2h3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Đặt lại</span>
+        </button>
       </div>
     </header>
 
-    <div class="app-body">
-      <!-- Sidebar (224px on tinted frame) -->
-      <aside class="sidebar" id="sidebar" aria-label="Điều hướng phương án">
-        <div class="nav-group">
-          <div class="nav-group-label" id="sidebarNavLabel">Tiến độ thử nghiệm</div>
-          <div class="nav-list" id="sidebarOptNav"></div>
-        </div>
-
-        <div class="nav-group">
-          <div class="nav-group-label">Thành viên (4)</div>
-          <ul class="roster-list" id="rosterList"></ul>
-        </div>
-
-        <div class="sidebar-footer">
-          <button class="text-btn facilitator-trigger" id="facilitatorTrigger" type="button">
-            Ghi chú điều phối
-          </button>
-        </div>
-      </aside>
-
-      <!-- Main White Inset Sheet -->
-      <main class="sheet" id="mainSheet">
-        <div class="sheet-inner">
-          <div class="step-bar" id="stepBar" aria-label="Tiến trình màn hình"></div>
-          <div id="screenRoot"></div>
-        </div>
-      </main>
-    </div>
+    <!-- Single-Plane Editorial Canvas -->
+    <main class="page-main" id="mainSheet">
+      <div class="page-inner" id="screenRoot"></div>
+    </main>
   </div>
 
   <!-- Hidden Facilitator Drawer (Alt + F, closed by default) -->
@@ -79,17 +58,14 @@
     <section class="facilitator-drawer" role="dialog" aria-modal="true" aria-labelledby="facilitatorTitle">
       <div class="drawer-head">
         <h2 id="facilitatorTitle">Ghi chú điều phối (ẩn với người thử)</h2>
-        <button class="btn btn-secondary btn-sm" id="closeFacilitatorBtn" type="button">Đóng</button>
+        <button class="btn btn-outline btn-sm" id="closeFacilitatorBtn" type="button">Đóng</button>
       </div>
       <div class="drawer-body" id="facilitatorBody"></div>
     </section>
   </div>
 
-  <!-- Mobile Sidebar Backdrop -->
-  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
-
-  <script src="./data.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./data.js?v=16"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 
 </html>

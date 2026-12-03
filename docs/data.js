@@ -9,10 +9,10 @@ const CHOTHOP_DATA = {
   },
 
   members: [
-    { id: "Minh", name: "Minh", role: "Trưởng nhóm (Bạn)", avatarClass: "avatar-minh", initial: "M", flag: "" },
-    { id: "Hùng", name: "Hùng", role: "Backend", avatarClass: "avatar-hung", initial: "H", flag: "" },
-    { id: "Lan", name: "Lan", role: "Frontend", avatarClass: "avatar-lan", initial: "L", flag: "" },
-    { id: "Khánh", name: "Khánh", role: "Testing", avatarClass: "avatar-khanh", initial: "K", flag: "Thi T4" }
+    { id: "Minh", name: "Minh", role: "Trưởng nhóm (Bạn)", email: "minh@nhom.edu.vn", avatarClass: "avatar-minh", initial: "M", flag: "" },
+    { id: "Hùng", name: "Hùng", role: "Backend", email: "hung@nhom.edu.vn", avatarClass: "avatar-hung", initial: "H", flag: "" },
+    { id: "Lan", name: "Lan", role: "Frontend", email: "lan@nhom.edu.vn", avatarClass: "avatar-lan", initial: "L", flag: "" },
+    { id: "Khánh", name: "Khánh", role: "Testing", email: "khanh@nhom.edu.vn", avatarClass: "avatar-khanh", initial: "K", flag: "Thi T4" }
   ],
 
   owners: ["Hùng", "Lan", "Khánh", "Minh", "Chưa chốt (Khánh / Lan)"],
@@ -101,16 +101,18 @@ const CHOTHOP_DATA = {
       shortLabel: "Option B",
       owner: "Nguyễn Quang Hiệp",
       ctaContext: "Tạo bản nháp",
-      expectationTag: "Bản nháp · Chưa gửi",
+      expectationTag: "Bản nháp · Cùng sửa",
       annotation: {
-        expect: "Đối chiếu 3 thẻ nháp với lời họp bên trái, nhận ra ô AI tự suy đoán 'Figma' ở Việc 2 và lịch thi T4 ở Việc 3, dùng chip hoặc gõ sửa rồi bấm chốt.",
+        expect: "Đối chiếu 3 thẻ nháp với lời họp bên trái, nhận ra ô AI tự suy đoán 'Figma' ở Việc 2 và lịch thi T4 ở Việc 3, dùng chip hoặc gõ sửa rồi bấm 'Xem trước & Chốt gửi'. Nếu tự xếp Khánh vào mốc T4, thẻ chuyển đỏ 'Trùng lịch thi' (kiểm tra lại mỗi lần sửa) và màn xem trước nhắc lại, nhưng không chặn gửi.",
         watch: [
           "Có phát hiện AI suy đoán 'Figma' không có trong họp?",
-          "Có bấm badge [14:20] / [24:10] để sáng câu thoại nguồn bên trái?",
-          "Chọn chip nhanh hay tự gõ, hay duyệt luôn mà không sửa?"
+          "Có bấm badge [14:20] / [24:10] / Thi T4 [18:05] để sáng câu thoại nguồn bên trái?",
+          "Chọn chip nhanh hay tự gõ, hay duyệt luôn mà không sửa?",
+          "Nếu đổi mốc của Khánh sang T4: có đọc cảnh báo 'Trùng lịch thi' và sửa lại, hay vẫn bấm gửi?"
         ],
         doNotExplain: [
           "Không nhắc 'ô vàng là AI đoán đấy'.",
+          "Không giải thích nhãn đỏ 'Trùng lịch thi' hay 'Độ tin cậy thấp'.",
           "Không hướng dẫn bấm vào chip gợi ý hay nút 'Soạn thủ công'."
         ]
       }
@@ -123,15 +125,15 @@ const CHOTHOP_DATA = {
       ctaContext: "Xem đề xuất Agent",
       expectationTag: "Agent tự động",
       annotation: {
-        expect: "Chú ý đồng hồ đếm ngược, quyết định có bấm 'Tạm dừng' / sửa Việc 2 (AI suy đoán React) không, và xử lý Việc 3 đang bị Tạm giữ.",
+        expect: "Kiểm tra hàng gửi sẵn (phát hiện Việc 2 AI suy đoán React), xử lý Việc 3 đang bị Tạm giữ, và chú ý cảnh báo chặn gửi nếu xếp Khánh vào ngày thi T4.",
         watch: [
-          "Phản ứng với bộ đếm ngược: lo lắng bấm 'Tạm dừng' ngay hay kệ cho chạy?",
           "Có kiểm tra hàng chờ Tự gửi (phát hiện Việc 2 suy đoán React) hay chỉ nhìn mục Tạm giữ?",
-          "Nếu lỡ để tự gửi, có tìm được nút 'Thu hồi & Hoàn tác' không?"
+          "Nếu thử giao Khánh vào ngày T4: có đọc cảnh báo chặn gửi và đổi lịch / người nhận không?",
+          "Sau khi gửi có tìm thấy nút 'Thu hồi & Hủy lịch nhắc' khi cần chỉnh lại không?"
         ],
         doNotExplain: [
           "Không giải thích vì sao Việc 3 bị Tạm giữ.",
-          "Không chỉ nút 'Tạm dừng', 'Duyệt tay toàn bộ' hay 'Thu hồi'."
+          "Không chỉ nút 'Duyệt tay toàn bộ' hay 'Thu hồi'."
         ]
       }
     }
@@ -207,7 +209,8 @@ const CHOTHOP_DATA = {
         confidence: "high",
         specGuessed: false,
         ownerGuessed: false,
-        checkGuessed: false
+        checkGuessed: false,
+        durationGuessed: true
       },
       {
         id: "task-2",
@@ -224,6 +227,7 @@ const CHOTHOP_DATA = {
         specGuessNote: "AI đề xuất · Chưa nêu công cụ trong họp",
         ownerGuessed: false,
         checkGuessed: true,
+        durationGuessed: true,
         chips: [
           { label: "Code React thẳng + nối API", field: "spec", value: "Code React màn hình kết quả + nối API FastAPI" },
           { label: "Thiết kế Figma trước", field: "spec", value: "Thiết kế lại trên Figma + chốt layout trước khi code" }
@@ -244,6 +248,7 @@ const CHOTHOP_DATA = {
         ownerGuessed: true,
         ownerGuessNote: "Độ tin cậy thấp · 2 tên & Khánh thi T4",
         checkGuessed: false,
+        durationGuessed: true,
         chips: [
           { label: "Giao Lan · Hạn T6 12:00", field: "combo", owner: "Lan", checkIn: "T5 10:00", deadline: "T6 12:00" },
           { label: "Giao Khánh sau thi · Sáng T5", field: "combo", owner: "Khánh", checkIn: "T5 10:00", deadline: "T5 18:00" }
