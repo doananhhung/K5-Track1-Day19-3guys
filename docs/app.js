@@ -1151,15 +1151,36 @@
   }
 
   /* =========================================================================
-     Screen 2 — Option C: Editorial Split Plane + Live 2px Dock + Conflict Modal
+     Screen 2 — Option C: Editorial Split Plane + Live Validation + Conflict Modal
      (Preserves 100% of Hoàng Anh's 0baef64 Conflict Protection Logic)
      ========================================================================= */
+  function evaluateHoldTaskC(task) {
+    const conflict = getKhanhExamConflict(task);
+    const missingOwner = !task.owner || task.owner.includes("Chưa chốt");
+    const missingCheckIn = !task.checkIn;
+    const missingSpec = !task.spec || !task.spec.trim();
+    const reasons = [];
+    if (missingOwner) reasons.push("chưa chốt 1 người phụ trách");
+    if (conflict) reasons.push("trùng lịch thi giữa kỳ T4 của Khánh");
+    if (missingCheckIn) reasons.push("chưa đặt thời gian nhắc deadline");
+    if (missingSpec) reasons.push("chưa ghi mô tả & công cụ");
+    return {
+      conflict,
+      missingOwner,
+      missingCheckIn,
+      missingSpec,
+      hasIssue: reasons.length > 0,
+      reasons
+    };
+  }
+
   function renderScreen2C(rv) {
     const opt = state.opts.c;
     const autoTasks = opt.tasks.filter((t) => t.queue === "auto");
     const holdTasks = opt.tasks.filter((t) => t.queue === "hold");
     const visibleTasks = [...autoTasks, ...holdTasks];
     const conflictingAutoTasks = autoTasks.filter((t) => Boolean(getKhanhExamConflict(t)));
+    const holdIssueTasks = holdTasks.filter((t) => evaluateHoldTaskC(t).hasIssue);
     const hasBlockedAutoConflict = conflictingAutoTasks.length > 0 && !opt.conflictOverrideConfirmed;
 
     const activeTask =
@@ -1181,8 +1202,10 @@
               ${
                 conflictingAutoTasks.length
                   ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${conflictingAutoTasks.length} việc trùng lịch T4</span>`
+                  : holdIssueTasks.length
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${holdIssueTasks.length} việc tạm giữ cần chốt</span>`
                   : holdTasks.length
-                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-conflict num">${ICONS.cross} ${holdTasks.length} việc tạm giữ</span>`
+                  ? `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink num">${ICONS.check} ${holdTasks.length} việc tạm giữ đã hợp lệ</span>`
                   : `<span class="page-meta-sep">·</span><span class="st-badge-inline is-ink">${ICONS.verified} Sẵn sàng gửi</span>`
               }
             </div>
@@ -1215,7 +1238,13 @@
               ${
                 hasBlockedAutoConflict
                   ? "Phát hiện giao Khánh vào ngày thi T4 · Hàng gửi đang khóa chờ bạn xác nhận"
-                  : `Agent đã xếp sẵn ${autoTasks.length} việc vào hàng gửi & lịch nhắc${holdTasks.length ? ` · Tạm giữ ${holdTasks.length} việc cần bạn chốt` : ""}`
+                  : `Agent đã xếp sẵn ${autoTasks.length} việc vào hàng gửi & lịch nhắc${
+                      holdIssueTasks.length
+                        ? ` · Tạm giữ ${holdIssueTasks.length} việc cần bạn chốt`
+                        : holdTasks.length
+                        ? ` · ${holdTasks.length} việc tạm giữ đã đủ thông tin, sẵn sàng duyệt`
+                        : ""
+                    }`
               }
             </span>
           </div>
@@ -1241,8 +1270,8 @@
           ${
             holdTasks.length
               ? `
-            <div class="split-group-label" style="color:var(--conflict)">
-              <span>Tạm giữ · Cần bạn chốt</span>
+            <div class="split-group-label" ${holdIssueTasks.length ? 'style="color:var(--conflict)"' : ""}>
+              <span>${holdIssueTasks.length ? "Tạm giữ · Cần bạn chốt" : "Tạm giữ · Sẵn sàng duyệt"}</span>
               <span class="mono">${holdTasks.length}</span>
             </div>
             ${holdTasks.map((task, idx) => renderOptionCSplitRow(task, autoTasks.length + idx, activeTask)).join("")}
@@ -1264,23 +1293,28 @@
   function renderOptionCSplitRow(task, idx, activeTask) {
     const conflict = getKhanhExamConflict(task);
     const isHold = task.queue === "hold";
+    const holdEval = isHold ? evaluateHoldTaskC(task) : null;
     const isSelected = activeTask && activeTask.id === task.id;
-    const kind =
-      conflict || isHold
-        ? "alert"
-        : task.badge === "Bạn đã chốt" || task.badge === "Đã chỉnh"
-        ? "verified"
-        : task.confidence === "medium"
-        ? "ai"
-        : "ok";
+    const hasAlert = Boolean(conflict) || Boolean(holdEval && holdEval.hasIssue);
+    const kind = hasAlert
+      ? "alert"
+      : isHold
+      ? "ok"
+      : task.badge === "Bạn đã chốt" || task.badge === "Đã chỉnh"
+      ? "verified"
+      : task.confidence === "medium"
+      ? "ai"
+      : "ok";
     const label = conflict
       ? "Trùng lịch thi T4"
       : isHold
-      ? "Tạm giữ · cần chốt"
+      ? holdEval.hasIssue
+        ? `Cần xử lý: ${holdEval.reasons.join(", ")}`
+        : "Đã hợp lệ · sẵn sàng duyệt vào hàng gửi"
       : task.badge || "Sẵn sàng gửi";
 
     return `
-      <button type="button" class="split-item ${isSelected ? "active" : ""} ${conflict || isHold ? "is-conflict" : ""}" data-action="select-task" data-opt="c" data-task-id="${task.id}">
+      <button type="button" class="split-item ${isSelected ? "active" : ""} ${hasAlert ? "is-conflict" : ""}" data-action="select-task" data-opt="c" data-task-id="${task.id}">
         <div class="split-item-top">
           <span class="split-item-title">
             <span class="row-num">0${idx + 1}</span>
@@ -1306,15 +1340,30 @@
     const isSwept = state.sweptQuoteKey === `c:${task.id}:${activeSourceId}`;
 
     if (isHold) {
-      const ownerReady = task.owner && !task.owner.includes("Chưa chốt");
+      const holdEval = evaluateHoldTaskC(task);
+      const ownerReady = !holdEval.missingOwner;
+      const holdStatusKind = holdEval.hasIssue ? "alert" : "ok";
+      const holdStatusLabel = holdEval.hasIssue
+        ? holdEval.conflict
+          ? "Trùng lịch T4"
+          : `Cần xử lý: ${holdEval.reasons.join(", ")}`
+        : "Đã hợp lệ · sẵn sàng duyệt vào hàng gửi";
+      const holdSubtitle = !holdEval.hasIssue
+        ? "Đã đủ thông tin & không trùng lịch T4 · Bấm 'Duyệt vào hàng gửi' để đưa vào lịch gửi"
+        : holdEval.conflict
+        ? "Đang trùng ngày thi giữa kỳ Thứ Tư của Khánh · đổi người hoặc dời mốc sang T5"
+        : holdEval.missingOwner
+        ? task.note || "Agent tạm giữ để bạn chốt trực tiếp"
+        : `Còn thiếu: ${holdEval.reasons.join(", ")}`;
+
       return `
         <div class="detail-head" id="c-hold-${task.id}">
           <div class="detail-title-group">
             <div class="detail-title-line">
               <h2>${escapeHtml(task.title)}</h2>
-              ${renderStatusIcon("alert", conflict ? "Trùng lịch T4" : "Đang tạm giữ")}
+              ${renderStatusIcon(holdStatusKind, holdStatusLabel)}
             </div>
-            <div class="roster-meta">${escapeHtml(task.note || "Agent tạm giữ để bạn chốt trực tiếp")}</div>
+            <div class="roster-meta">${escapeHtml(holdSubtitle)}</div>
           </div>
           <button class="source-btn ${isSwept ? "active" : ""}" data-action="c-toggle-quote" data-task-id="${task.id}" data-source-id="${task.sourceId}" type="button">
             ${ICONS.quote} [${task.sourceTime}]
@@ -1332,7 +1381,7 @@
           </div>
           <div class="field">
             <label for="c-hold-check-${task.id}">${ICONS.bell} Thời gian nhắc deadline</label>
-            <select class="select ${conflict && conflict.checkIsT4 ? "field-flag-conflict" : ""}" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
+            <select class="select ${(conflict && conflict.checkIsT4) || holdEval.missingCheckIn ? "field-flag-conflict" : ""}" id="c-hold-check-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="checkIn">
               ${CHOTHOP_DATA.checkSlots
                 .map((s) => `<option value="${escapeHtml(s)}" ${task.checkIn === s ? "selected" : ""}>${s || "— Chưa đặt —"}</option>`)
                 .join("")}
@@ -1352,7 +1401,7 @@
           </div>
           <div class="field field-span-2">
             <label for="c-hold-spec-${task.id}">${ICONS.ai} Mô tả & công cụ</label>
-            <input class="input" id="c-hold-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" placeholder="Ghi rõ công cụ / đầu ra cụ thể..." data-opt="c" data-task-id="${task.id}" data-field="spec">
+            <input class="input ${holdEval.missingSpec ? "field-flag-conflict" : ""}" id="c-hold-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" placeholder="Ghi rõ công cụ / đầu ra cụ thể..." data-opt="c" data-task-id="${task.id}" data-field="spec">
           </div>
         </div>
 
@@ -2752,7 +2801,21 @@
     const opt = state.opts.c;
     const task = opt && opt.tasks.find((t) => t.id === el.dataset.taskId);
     if (!task) return;
+    const wasMissingSpec = !task.spec || !task.spec.trim();
     task[el.dataset.field] = el.value;
+    if (el.dataset.field === "spec" && task.queue === "hold") {
+      const nowMissingSpec = !task.spec || !task.spec.trim();
+      if (wasMissingSpec !== nowMissingSpec) {
+        const activeId = el.id;
+        const pos = el.selectionStart;
+        render();
+        const restored = document.getElementById(activeId);
+        if (restored) {
+          restored.focus();
+          if (typeof pos === "number") restored.setSelectionRange(pos, pos);
+        }
+      }
+    }
   });
 
   document.addEventListener("change", (e) => {
