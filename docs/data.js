@@ -209,7 +209,8 @@ const CHOTHOP_DATA = {
         confidence: "high",
         specGuessed: false,
         ownerGuessed: false,
-        checkGuessed: false
+        checkGuessed: false,
+        durationGuessed: true
       },
       {
         id: "task-2",
@@ -226,6 +227,7 @@ const CHOTHOP_DATA = {
         specGuessNote: "AI đề xuất · Chưa nêu công cụ trong họp",
         ownerGuessed: false,
         checkGuessed: true,
+        durationGuessed: true,
         chips: [
           { label: "Code React thẳng + nối API", field: "spec", value: "Code React màn hình kết quả + nối API FastAPI" },
           { label: "Thiết kế Figma trước", field: "spec", value: "Thiết kế lại trên Figma + chốt layout trước khi code" }
@@ -246,6 +248,7 @@ const CHOTHOP_DATA = {
         ownerGuessed: true,
         ownerGuessNote: "Độ tin cậy thấp · 2 tên & Khánh thi T4",
         checkGuessed: false,
+        durationGuessed: true,
         chips: [
           { label: "Giao Lan · Hạn T6 12:00", field: "combo", owner: "Lan", checkIn: "T5 10:00", deadline: "T6 12:00" },
           { label: "Giao Khánh sau thi · Sáng T5", field: "combo", owner: "Khánh", checkIn: "T5 10:00", deadline: "T5 18:00" }

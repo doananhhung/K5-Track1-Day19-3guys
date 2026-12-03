@@ -1040,6 +1040,11 @@
                 <span class="meta-inline ${activeConflict ? "is-conflict" : ""}">${ICONS.user} <strong>${escapeHtml(activeTask.owner)}</strong></span>
                 <span class="meta-inline num">${ICONS.bell} <strong>${escapeHtml(activeTask.checkIn || "Chưa đặt")}</strong></span>
                 <span class="meta-inline num">${ICONS.flag} <strong>${escapeHtml(activeTask.deadline)}</strong></span>
+                ${
+                  activeTask.duration
+                    ? `<span class="meta-inline num">${ICONS.clock} <strong>${escapeHtml(activeTask.duration)}</strong></span>`
+                    : ""
+                }
               </div>
             </div>
             <div class="action-row">
@@ -1055,7 +1060,7 @@
           </div>
 
           <div class="task-fields">
-            <div class="field field-span-2">
+            <div class="field">
               <label for="b-owner-${activeTask.id}">${ICONS.user} Người phụ trách</label>
               <select class="select ${activeTask.ownerGuessed || activeConflict ? "field-flag-conflict" : ""}" id="b-owner-${activeTask.id}" data-opt="b" data-task-id="${activeTask.id}" data-field="owner">
                 ${CHOTHOP_DATA.owners
@@ -1080,6 +1085,18 @@
                   .map((d) => `<option value="${escapeHtml(d)}" ${activeTask.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
                   .join("")}
               </select>
+            </div>
+
+            <div class="field">
+              <div class="field-label-row">
+                <label for="b-dur-${activeTask.id}">${ICONS.clock} Thời lượng</label>
+                ${
+                  activeTask.durationGuessed
+                    ? `<span class="st-badge-inline is-ink">${ICONS.ai} AI gợi ý</span>`
+                    : ""
+                }
+              </div>
+              <input class="input num ${activeTask.durationGuessed ? "field-flag-ai" : ""}" id="b-dur-${activeTask.id}" type="text" value="${escapeHtml(activeTask.duration || "")}" placeholder="vd. 4h" data-opt="b" data-task-id="${activeTask.id}" data-field="duration">
             </div>
 
             <div class="field field-span-2">
@@ -2535,6 +2552,10 @@
           t.owner = "Chưa chốt (Khánh / Lan)";
           t.ownerGuessed = false;
         }
+        if (t.durationGuessed) {
+          t.duration = "";
+          t.durationGuessed = false;
+        }
         t.checkGuessed = false;
       });
       showToast("Đã xóa phần AI suy đoán · giữ lại dữ liệu đã xác nhận");
@@ -2759,6 +2780,7 @@
       if (el.dataset.field === "spec") task.specGuessed = false;
       if (el.dataset.field === "owner") task.ownerGuessed = false;
       if (el.dataset.field === "checkIn") task.checkGuessed = false;
+      if (el.dataset.field === "duration") task.durationGuessed = false;
     }
     if (optKey === "c") {
       opt.conflictOverrideConfirmed = false;
