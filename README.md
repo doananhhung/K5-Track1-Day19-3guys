@@ -1,11 +1,11 @@
 # Lab ngày 19 — Solution Space, Human–AI Micro-Prototypes & User Testing (Nhóm 3guys)
 
 > [!NOTE]
-> **Trạng thái hiện tại**: Đã hoàn thành **Chặng 1 → Chặng 5** (khóa giả thuyết từ ngày 17, thiết kế 3 cơ chế A/B/C đối lập, bảng Human–AI 4 trụ cột, triển khai công khai 3 micro-prototype test-ready và chuẩn bị kịch bản test). Các tệp kết quả **Chặng 6** đang sẵn khung chờ 3 thành viên điền dữ liệu thực địa sau khi test với `P01`, `P02`, `P03`.
+> **Trạng thái hiện tại**: Đã hoàn thành **Chặng 1 → Chặng 5** (đồng bộ tài liệu khớp bản live **`v16`**). Ở **Chặng 6**, đã hoàn thành **2/3 phiếu kiểm thử thực địa** ([P01 — Đoàn Anh Hùng](./prototype-feedback-2A202603880.md) kèm video ghi hình `05:05` và [P03 — Nguyễn Hoàng Anh](./prototype-feedback-2A202603385.md)) cùng bản tổng hợp tạm [group-feedback-synthesis.md](./group-feedback-synthesis.md); đang chờ Nguyễn Quang Hiệp bổ sung [P02 — 2A202603509](./prototype-feedback-2A202603509.md) để khóa tổng hợp 3/3.
 
 - **Danh sách thành viên**: [TEAM.md](./TEAM.md)
 - **Tài liệu thiết kế đầy đủ (Chặng 1, 2, 3, 5)**: [three-option-design-sheet.md](./three-option-design-sheet.md)
-- **Đường link trải nghiệm 3 Prototype**: [prototype-link.md](./prototype-link.md) · Live Demo: https://doananhhung.github.io/K5-Track1-Day19-3guys/
+- **Đường link trải nghiệm 3 Prototype & Video test**: [prototype-link.md](./prototype-link.md) · Live Demo (`v16`): https://doananhhung.github.io/K5-Track1-Day19-3guys/
 - **Nhật ký dùng AI minh bạch**: [ai-support-log.md](./ai-support-log.md)
 
 ---
@@ -26,19 +26,19 @@
   - `P01` (Nguyễn Minh Quân): Khó nhất là *"ai làm việc gì và xác định nó làm trong khoảng bao lâu là hợp lý"*; lỡ lịch gây trễ dây chuyền và bị mentor phê bình.
   - `P02` (Đào Hồng Thắng): Chỉ chốt một deadline cuối không chia mốc giữa kỳ → sát hạn hỏi thì làm được ít, có người làm lệch plan → trưởng nhóm phải tự làm nốt.
   - `P03` (Nguyễn Ngọc Quang): Dù Daily Standup 15'/ngày + họp 3 buổi/tuần, chất lượng tiến độ vẫn không đạt vì *"mô tả công việc không rõ ràng"* (ai làm gì, phần gì, dùng công cụ gì).
-- **Ẩn số then chốt cần kiểm thử**: Mức độ tự trị AI nào giúp trưởng nhóm vừa giảm công sức làm rõ đầu việc & cài mốc giữa kỳ, vừa giữ được quyền kiểm soát mà không lo duyệt nhầm hay gửi sai cho nhóm.
+- **Ẩn số then chốt cần kiểm thử**: Mức độ tự trị AI nào giúp trưởng nhóm vừa giảm công sức làm rõ đầu việc & cài mốc nhắc deadline tự động, vừa giữ được quyền kiểm soát mà không lo duyệt nhầm hay gửi sai cho nhóm.
 
 ---
 
-## 3. Three Solution Options & Prototype Links
+## 3. Three Solution Options & Prototype Links (Bản live `v16`)
 
-Cả ba phương án chia sẻ **70% bối cảnh, dữ liệu cuộc họp mẫu 3 đầu việc, nhiệm vụ đầu ra và hệ giao diện nền sáng tối giản**, chỉ khác biệt ở **30% cơ chế phân quyền Người – AI**:
+Cả ba phương án chia sẻ **70% bối cảnh, dữ liệu cuộc họp mẫu 3 đầu việc, nhiệm vụ đầu ra và hệ giao diện đơn sắc *Achromatic Editorial Split Plane*** (lịch tuần 5 cột `T2–T6`, hệ icon `✓` / `✎` / `✕`, linh vật cú nét mực, xem trước gửi **Email / Discord & Teams** kèm nhắc deadline tự động), chỉ khác biệt ở **30% cơ chế phân quyền Người – AI**:
 
 | Phương án | Mức tự trị | Cơ chế cốt lõi | Link trải nghiệm trực tiếp |
 | :--- | :--- | :--- | :--- |
-| **Option A** *(Đoàn Anh Hùng)* | Thấp (*User-Led + In-line Linter*) | Trưởng nhóm tự chỉnh/điền khung phân công từ ghi chú họp; chủ động bấm *Kiểm tra độ rõ* để AI soi thiếu sót & rủi ro lịch kèm trích dẫn nguồn. AI không tự sửa hay tự gửi. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=a |
-| **Option B** *(Nguyễn Quang Hiệp)* | Trung bình (*Co-Creation Draft Workspace*) | AI tạo bản nháp 3 thẻ việc trên không gian 2 cột song song cùng lời họp, đánh dấu vàng ô AI suy đoán (kèm chip chọn nhanh & trích dẫn nguồn) để trưởng nhóm rà sửa (có cảnh báo khi xếp Khánh trùng lịch thi T4), xem trước rồi tự bấm *Gửi vào nhóm chat*. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=b |
-| **Option C** *(Nguyễn Hoàng Anh)* | Cao (*Autonomous Agent + Exception Hold*) | Agent tự chạy ngay khi họp kết thúc, xếp hàng tự gửi & đặt lịch nhắc giữa kỳ cho các việc rõ kèm đồng hồ đếm ngược (*Tạm dừng / Thu hồi*), và chủ động *Tạm giữ* việc mơ hồ/đụng lịch thi chờ trưởng nhóm quyết định. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=c |
+| **Option A** *(Đoàn Anh Hùng)* | Thấp (*User-Led + In-line Linter*) | Trưởng nhóm tự chỉnh/điền khung phân công 5 trường từ ghi chú họp; chủ động bấm *Kiểm tra AI* để soi thiếu sót & rủi ro lịch kèm trích dẫn nguồn `[timestamp]`. AI không tự sửa hay tự gửi. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=a |
+| **Option B** *(Nguyễn Quang Hiệp)* | Trung bình (*Co-Creation Draft Workspace*) | AI tạo bản nháp 3 thẻ việc (*Bản nháp · Cùng sửa*) song song cùng bản chép lời nguồn, đánh dấu viền nét đứt `AI gợi ý` cho công cụ, mốc nhắc và thời lượng (`6h`/`5h`/`3h`) kèm chip chọn nhanh & cảnh báo khi xếp Khánh trùng lịch thi T4; người dùng xem trước rồi tự bấm gửi. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=b |
+| **Option C** *(Nguyễn Hoàng Anh)* | Cao (*Autonomous Agent + Exception Hold*) | Agent tự xếp sẵn việc đủ rõ vào hàng *Tự gửi & Nhắc* (đã gỡ đồng hồ đếm ngược từ `v8`), tách riêng việc mơ hồ/đụng lịch vào mục *Tạm giữ* có đủ 5 ô tự sửa, tự kiểm tra hợp lệ trực tiếp (`✕` → `✓`), hộp thoại chặn gửi khi trùng lịch thi T4 và nút *Duyệt tay toàn bộ* / *Thu hồi*. | https://doananhhung.github.io/K5-Track1-Day19-3guys/?opt=c |
 
 Xem chi tiết ma trận 4 trụ cột (*Expectation, Agency, Evidence, Control & Recovery*) tại [three-option-design-sheet.md](./three-option-design-sheet.md) và link đảo thứ tự phiên test tại [prototype-link.md](./prototype-link.md).
 
@@ -49,9 +49,9 @@ Xem chi tiết ma trận 4 trụ cột (*Expectation, Agency, Evidence, Control 
 > [!IMPORTANT]
 > Mỗi thành viên tự kiểm tra và bổ sung phần phản ánh đóng góp cá nhân của mình sau khi hoàn tất phiên kiểm thử Chặng 6 (không dùng AI viết hộ nhận định cá nhân).
 
-- **Đoàn Anh Hùng (`2A202603880`)**: Phụ trách chính **Option A** (*User-Led + In-line Clarity Linter*), trực tiếp điều phối dựng mã nguồn giao diện chung 70/30 cùng đồng đội và triển khai bản web công khai lên GitHub Pages; đóng góp thiết kế 4 trụ cột cho Option A (*Expectation: AI chỉ rà lỗi không tự sửa; Fallback: tắt kiểm tra để gửi thủ công*); phụ trách dẫn phiên kiểm thử `A → B → C` với `P01` (Nguyễn Minh Quân). *[Thành viên tự bổ sung ghi nhận cá nhân sau Chặng 6]*
-- **Nguyễn Quang Hiệp (`2A202603509`)**: Phụ trách chính **Option B** (*Co-Creation Draft Workspace*), trực tiếp tham gia thảo luận chốt Chặng 1–5, góp ý tối giản chữ thừa và hoàn thiện cơ chế đồng chỉnh sửa 2 cột (đối chiếu trích dẫn `[timestamp]` + chip chọn nhanh ở ô AI suy đoán); phụ trách dẫn phiên kiểm thử `B → C → A` với `P02` (Đào Hồng Thắng). *[Thành viên tự bổ sung ghi nhận cá nhân sau Chặng 6]*
-- **Nguyễn Hoàng Anh (`2A202603385`)**: Phụ trách chính **Option C** (*Autonomous Agent + Exception Hold*), trực tiếp tham gia thảo luận chốt Chặng 1–5, góp ý cơ chế cân bằng rủi ro tự gửi bằng bộ đếm ngược, *Tạm dừng*, *Thu hồi* và phân tách hàng chờ *Tạm giữ* đối với việc đụng lịch thi; phụ trách dẫn phiên kiểm thử `C → A → B` với `P03` (Nguyễn Ngọc Quang). *[Thành viên tự bổ sung ghi nhận cá nhân sau Chặng 6]*
+- **Đoàn Anh Hùng (`2A202603880`)**: Phụ trách chính **Option A** (*User-Led + In-line Clarity Linter*), trực tiếp điều phối dựng mã nguồn giao diện chung 70/30, liên tục tinh chỉnh bản web từ `v1` → `v16` (nâng cấp bố cục *Achromatic Editorial Split Plane*, lịch tuần 5 cột sắp xếp theo giờ, luồng gửi **Email + Discord/Teams** & nhắc deadline tự động, đồng bộ 5 trường nhập + tự kiểm tra hợp lệ) và triển khai công khai lên GitHub Pages; hoàn tất dẫn kiểm thử `A → B → C` với `P01` (Nguyễn Minh Quân, có video ghi hình [VideoTraiNghiemSanPhamDay19.mp4](https://drive.google.com/file/d/1v03UzQeBFEGEsbYnKfMX2lQsv6nKB_FF/view?usp=sharing)), hoàn thiện [prototype-feedback-2A202603880.md](./prototype-feedback-2A202603880.md) và cập nhật đồng bộ tài liệu Chặng 5–6.
+- **Nguyễn Quang Hiệp (`2A202603509`)**: Phụ trách chính **Option B** (*Co-Creation Draft Workspace*), trực tiếp tham gia thảo luận chốt Chặng 1–5, góp ý tối giản chữ thừa, bổ sung kiểm tra xung đột lịch thi T4 của Khánh và chuẩn hóa nhãn `Bản nháp · Cùng sửa` (`v14`); phụ trách dẫn phiên kiểm thử `B → C → A` với `P02` (Đào Hồng Thắng). *[Thành viên tự bổ sung ghi nhận cá nhân sau Chặng 6]*
+- **Nguyễn Hoàng Anh (`2A202603385`)**: Phụ trách chính **Option C** (*Autonomous Agent + Exception Hold*), trực tiếp tham gia thảo luận chốt Chặng 1–5, xây dựng cơ chế hộp thoại bảo vệ trùng lịch thi T4 ở Option C và đã hoàn tất phiên kiểm thử `C → A → B` với `P03` (Nguyễn Ngọc Quang) tại [prototype-feedback-2A202603385.md](./prototype-feedback-2A202603385.md). *[Thành viên tự bổ sung ghi nhận cá nhân sau Chặng 6]*
 
 ---
 
@@ -59,23 +59,23 @@ Xem chi tiết ma trận 4 trụ cột (*Expectation, Agency, Evidence, Control 
 
 ### 5.1. Hồ sơ 3 phiên kiểm thử độc lập
 
-- **Phiên 1 (`P01` — Nguyễn Minh Quân, do Đoàn Anh Hùng điều phối)**: [prototype-feedback-2A202603880.md](./prototype-feedback-2A202603880.md)
-- **Phiên 2 (`P02` — Đào Hồng Thắng, do Nguyễn Quang Hiệp điều phối)**: [prototype-feedback-2A202603509.md](./prototype-feedback-2A202603509.md)
-- **Phiên 3 (`P03` — Nguyễn Ngọc Quang, do Nguyễn Hoàng Anh điều phối)**: [prototype-feedback-2A202603385.md](./prototype-feedback-2A202603385.md)
+- **Phiên 1 (`P01` — Nguyễn Minh Quân, do Đoàn Anh Hùng điều phối — Đã hoàn thành)**: [prototype-feedback-2A202603880.md](./prototype-feedback-2A202603880.md) · Video: [VideoTraiNghiemSanPhamDay19.mp4](https://drive.google.com/file/d/1v03UzQeBFEGEsbYnKfMX2lQsv6nKB_FF/view?usp=sharing)
+- **Phiên 2 (`P02` — Đào Hồng Thắng, do Nguyễn Quang Hiệp điều phối — Đang chờ bổ sung)**: [prototype-feedback-2A202603509.md](./prototype-feedback-2A202603509.md)
+- **Phiên 3 (`P03` — Nguyễn Ngọc Quang, do Nguyễn Hoàng Anh điều phối — Đã hoàn thành)**: [prototype-feedback-2A202603385.md](./prototype-feedback-2A202603385.md)
 
-### 5.2. Tổng hợp toàn đội & Quyết định Next Change
+### 5.2. Tổng hợp toàn đội & Quyết định Next Change *(Bản tạm từ 2/3 phiên `P01` & `P03`, chờ `P02`)*
 
 Xem bảng đối chiếu chi tiết tại [group-feedback-synthesis.md](./group-feedback-synthesis.md).
 
-- **Quy luật hành vi lặp lại / Điểm đối lập**: *[Điền sau phiên tổng hợp 20 phút của Chặng 6]*
-- **Đúng MỘT Group Next Change cho vòng tiếp theo**: *[Điền sau phiên tổng hợp 20 phút của Chặng 6]*
-- **Điều vẫn chưa thể chứng minh (Still Unproven)**: *[Điền sau phiên tổng hợp 20 phút của Chặng 6]*
+- **Quy luật hành vi lặp lại / Điểm đối lập**: Cả **2/2 phiên đã hoàn tất (`P01` và `P03`) đều chọn Option C** vì tiện lợi, ít thao tác thủ công hơn A/B nhưng vẫn giữ đúng các việc chính; cả 2 phiên đều vướng ở bước soát lỗi thủ công của Option A và cho thấy xu hướng duyệt nhanh theo quán tính (bấm vội ở B ở `P03` phải dùng `Hoàn tác`; bỏ qua không mở rà Việc 2 suy đoán `Code React` ở C ở `P01`).
+- **Đề xuất MỘT Group Next Change cho vòng tiếp theo *(chờ đối chiếu `P02` để chốt cuối)***: Lấy kiến trúc phân luồng ngoại lệ của **Option C** (*Tự gửi việc rõ · Tạm giữ việc rủi ro*) làm hướng chính, đồng thời đưa mọi trường AI tự suy đoán độ tin cậy trung bình (như công cụ chưa nêu trong họp ở Việc 2) ra chip xác nhận 1 chạm nổi bật (hoặc chuyển sang *Tạm giữ*) kết hợp giữ chốt chặn trùng lịch T4 và nút `Hoàn tác` nổi bật.
+- **Điều vẫn chưa thể chứng minh (Still Unproven)**: Chưa có dữ liệu phiên `P02` (Đào Hồng Thắng); video phiên `P01` có sự chuyển ghế thao tác giữa chừng ở `03:06`; chưa kiểm chứng được hiệu quả thực tế của AI trên cuộc họp dài 5–10 đầu việc hay phản ứng thật của tester khi bị chặn bởi hộp thoại trùng lịch T4 ở Option C.
 
 ---
 
 ## 6. AI Support Log (Tóm tắt)
 
-- **Công cụ sử dụng**: Antigravity (AI Coding Assistant) hỗ trợ cả 3 thành viên (thao tác chính trên máy của Đoàn Anh Hùng với sự góp ý trực tiếp của Nguyễn Quang Hiệp và Nguyễn Hoàng Anh).
-- **Khâu AI hỗ trợ hiệu quả**: Đối chiếu nhanh 5 tài liệu đầu vào từ Lab ngày 17, đề xuất 3 cơ chế đối lập từ Solution Parking Lot, sinh dữ liệu cuộc họp mẫu (*data fixture*) + phản hồi AI giả lập (*canned output*), xây dựng bộ 3 micro-prototype HTML/CSS/JS tĩnh và triển khai GitHub Pages.
-- **Điểm nhóm đã tự tay chỉnh sửa / kiểm soát lại**: Cả nhóm chủ động yêu cầu cắt bỏ các dòng text nhỏ giải thích tính năng gây rối mắt trên giao diện AI sinh ra ban đầu, siết chặt tỷ lệ 70/30 dùng chung 1 bảng màu sáng sạch để tránh lệch thẩm mỹ giữa 3 option, và giữ nguyên tắc không dùng AI tạo hay sửa dữ liệu kiểm thử Chặng 6.
+- **Công cụ sử dụng**: Antigravity (AI Coding Assistant) hỗ trợ quá trình xây dựng và kiểm thử giao diện (thao tác chính trên máy của Đoàn Anh Hùng với sự góp ý và commit trực tiếp của Nguyễn Quang Hiệp và Nguyễn Hoàng Anh).
+- **Khâu AI hỗ trợ hiệu quả**: Đối chiếu 5 tài liệu từ Lab ngày 17, đề xuất 3 cơ chế đối lập từ Solution Parking Lot, xây dựng & lặp cải tiến 3 micro-prototype (`v1` → `v16`), kiểm chứng giao diện tự động (Playwright/CDP + `inspect.mjs`), triển khai GitHub Pages và trích xuất dòng thời gian hành vi thực tế từ video kiểm thử do nhóm tự quay (`VideoTraiNghiemSanPhamDay19.mp4`).
+- **Điểm nhóm đã tự tay chỉnh sửa / kiểm soát lại**: Chủ động loại bỏ phong cách màu mè *AI slop* sang đơn sắc *Achromatic Editorial*, khôi phục lịch tuần 5 cột theo giờ, bỏ bộ đếm ngược ở Option C, bổ sung cảnh báo trùng lịch thi T4 (Hiệp & Hoàng Anh), thêm tự kiểm tra hợp lệ ở mục Tạm giữ (`v16`), và giữ nguyên tắc **tuyệt đối không dùng AI bịa đặt dữ liệu kiểm thử Chặng 6** (chưa điền cột `P02` khi Hiệp chưa nộp).
 - Xem nhật ký chi tiết tại [ai-support-log.md](./ai-support-log.md).

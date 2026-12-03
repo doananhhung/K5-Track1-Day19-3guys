@@ -3,31 +3,45 @@
 - **Người điều phối (Facilitator)**: Đoàn Anh Hùng (`2A202603880`)
 - **Tester (từ ngày 17)**: `P01` — Nguyễn Minh Quân (`2A202603794`)
 - **Thứ tự trải nghiệm**: `A → B → C` *(Link: https://doananhhung.github.io/K5-Track1-Day19-3guys/?order=abc)*
-- **Bối cảnh xác thực (Relevant Context Question — 0–2')**: *[Ghi ngắn gọn câu trả lời thực tế của P01]*
+- **Video ghi hình thực nghiệm**: [VideoTraiNghiemSanPhamDay19.mp4](https://drive.google.com/file/d/1v03UzQeBFEGEsbYnKfMX2lQsv6nKB_FF/view?usp=sharing) *(thời lượng `05:05`, bản live `v16`)*
+- **Bối cảnh xác thực (Relevant Context Question — đối chiếu từ ngày 17)**: Từ hồ sơ phỏng vấn ngày 17 (`P01`), điểm vướng chính khi điều phối nhóm là phân công ai làm việc gì, ước lượng thời gian hợp lý và theo sát tiến độ khi thành viên bận lịch học — từng gây trễ dây chuyền và bị mentor phê bình.
+- **Ghi chú điều kiện thực địa trong video**: Phiên quay trên lớp có sự chuyển giao ghế thao tác giữa chừng (`00:00–03:05` thao tác Lượt 1 Option A và phần chỉnh chip Option B; từ `03:06–05:05` tiếp nối phần chốt gửi Option B, thực hiện trọn vẹn Lượt 3 Option C và chọn kết quả cuối ở màn *So sánh & Chọn*).
 
 ---
 
 ## 1. Ghi chép hành vi thực tế (Fact-First)
 
-| Tiêu điểm quan sát hành vi | Ghi chép chi tiết hành vi thực tế (không thêm suy đoán) |
+| Tiêu điểm quan sát hành vi | Ghi chép chi tiết hành vi thực tế (đối chiếu timestamp video `00:00–05:05`, không suy đoán) |
 | :--- | :--- |
-| **First Action** *(Tester nhìn vào đâu, bấm vào đâu đầu tiên ở A, B, C?)* | - **Option A**: <br>- **Option B**: <br>- **Option C**: |
-| **Hesitation / Misunderstanding** *(Điểm dừng >3 giây, lúng túng hoặc hiểu nhầm cơ chế)* | - **Option A**: <br>- **Option B**: <br>- **Option C**: |
-| **Evidence Checking** *(Có mở trích dẫn nguồn / phát hiện AI suy đoán công cụ & lịch thi Thứ Tư không?)* | - **Option A**: <br>- **Option B**: <br>- **Option C**: |
-| **Control & Recovery** *(Tester dùng nút nào để sửa lỗi, dừng gửi hoặc lấy lại quyền kiểm soát?)* | - **Option A**: <br>- **Option B**: <br>- **Option C**: |
-| **Selected Option** *(Phương án được tester lựa chọn)* | Option `[ A / B / C ]` |
-| **Trade-offs** *(Lý do chọn, sự đánh đổi chấp nhận; khâu muốn tự làm vs. giao AI)* | |
-| **Counter-evidence** *(Dữ kiện đi ngược lại kỳ vọng ban đầu của nhóm)* | |
+| **First Action** *(Tester nhìn vào đâu, bấm vào đâu đầu tiên ở A, B, C?)* | - **Màn Intro (`00:00–00:13`)**: Đọc nhanh màn hình bối cảnh ~13 giây rồi bấm `Bắt đầu lượt 1 / 3`.<br>- **Option A (`00:29–01:02`)**: Bấm lướt qua cả 3 đầu việc (`01`, `02`, `03`), mở thử dropdown `Người phụ trách` và `Deadline` của Việc 1 (`00:45–00:48`), sau đó chủ động bấm nút **`Kiểm tra AI`** tại `01:00–01:02`.<br>- **Option B (`02:41–02:51`)**: Xem thẳng Việc 2 (có ô nét đứt `AI gợi ý`), sau đó bấm sang Việc 3 (`Bộ test dữ liệu mẫu`) và chọn ngay chip **`Giao Khánh sau thi · Sáng T5`** (`02:51`).<br>- **Option C (`04:16–04:21`)**: Đi thẳng vào mục **`03 Bộ test dữ liệu mẫu`** đang ở nhóm `Tạm giữ`, mở dropdown `Chọn 1 người phụ trách` và chọn **`Khánh`** (`04:21`). |
+| **Hesitation / Misunderstanding** *(Điểm dừng >3 giây, lúng túng hoặc hiểu nhầm cơ chế)* | - **Option A (`01:26–01:28` & `02:14–02:20`)**: Dù `Kiểm tra AI` đã bật `✕` đỏ ở cả Việc 2 và Việc 3, người thử chỉ sửa Việc 2 rồi vẫn bấm `Xem trước & Gửi` khi Việc 3 còn `Chưa chốt`. Sau khi gửi xong ở Màn 3 (`02:09`), dừng ~6 giây hỏi *"Thế là xong à?"* vì chưa thấy ngay nút **`Sang lượt 2 / 3`** ở cuối cột phải (người điều phối chỉ vị trí nút tại `02:20`).<br>- **Option B (`03:06–03:35`)**: Lúc chuyển người ngồi thao tác giữa chừng, người ngồi tiếp khựng lại hỏi *"Bây giờ làm gì, em hướng dẫn cho anh xem nào?"* và *"Ba cái option ở đâu?"* do chưa hình dung cơ chế khóa luân phiên 3 lượt `1 → 2 → 3` (người điều phối chỉ giải thích ngắn bối cảnh ghi âm chia việc và bấm xong lượt sẽ chuyển sang phương án kế tiếp, không chỉ tay nút chức năng).<br>- **Option C (`04:16–04:29`)**: Gần như không chần chừ ở mục `Tạm giữ`, chốt Việc 3 và bấm `Gửi ngay (3)` chỉ trong ~13 giây. |
+| **Evidence Checking** *(Có mở trích dẫn nguồn / phát hiện AI suy đoán công cụ & lịch thi Thứ Tư không?)* | - **Option A**: Có đọc thông báo thiếu công cụ từ `Kiểm tra AI` ở Việc 2 rồi tự gõ thêm `figma` vào ô `Mô tả & công cụ` (`01:20–01:24`) và đặt mốc nhắc `T3 21:00` (`01:04`), nhưng không bấm mở nút trích dẫn `[24:10]` ở Việc 3 và bỏ sót việc chọn 1 người nhận cho Việc 3.<br>- **Option B**: Dựa trực tiếp vào nhãn `AI gợi ý` và bấm liên tiếp 2 chip đề xuất (`Giao Khánh sau thi · Sáng T5` tại `02:51`, `Code React thẳng + nối API` tại `03:04`) mà không bấm mở thêm trích dẫn timestamp.<br>- **Option C**: **Không bấm kiểm tra Việc 2** trong hàng `Tự gửi & Nhắc` nên không phát hiện AI đã tự suy đoán `"Code React"` dù cuộc họp chưa chốt công cụ; chỉ kiểm tra và xử lý mục `Tạm giữ` (Việc 3), ghi nhận hệ thống tự tắt dấu `✕` đỏ sang `✓` ngay khi chọn `Khánh` ở `T5` (`04:21`). |
+| **Control & Recovery** *(Tester dùng nút nào để sửa lỗi, dừng gửi hoặc lấy lại quyền kiểm soát?)* | - **Option A**: Bấm `Chỉnh sửa lại phân công` từ Màn 3 (`01:41`) để quay lại kiểm tra trước khi gửi; thử chuyển qua lại giữa tab **Email** và **Discord / Teams** (`02:00–02:08`) để xem trước lịch nhắc tự động trước khi bấm gửi lên `#do-an-ai` (`02:09`).<br>- **Option B**: Dùng 2 chip chọn nhanh (`02:51`, `03:04`), mở thử dropdown `Thời gian nhắc deadline` (`03:22`), bấm `Sao chép tin` ở Màn 3 (`03:51`) và xem trước cả 2 kênh trước khi bấm `Gửi Email & đặt lịch nhắc` (`03:55`).<br>- **Option C**: Đổi trực tiếp `Người phụ trách` (`Khánh`), `Thời gian nhắc deadline` (`04:23`) và `Deadline` (`04:25`) ngay trên form mục `Tạm giữ`, bấm `Duyệt vào hàng gửi` (`04:26`) rồi `Gửi ngay (3)` (`04:29`); không bấm `Duyệt tay toàn bộ` hay `Thu hồi`. |
+| **Selected Option** *(Phương án được tester lựa chọn)* | **Option C** *(bấm chọn tại `04:58` sau ~20 giây đọc đối chiếu 3 cột ở màn So sánh & Chọn)* |
+| **Trade-offs** *(Lý do chọn, sự đánh đổi chấp nhận; khâu muốn tự làm vs. giao AI)* | Chọn **Option C** vì **tiện lợi mà đạt độ chính xác cao** — sẵn sàng giao AI tự xếp sẵn hàng gửi & lịch nhắc cho các đầu việc đã rõ để giảm tối đa thao tác thủ công lặp lại, chỉ giữ quyền tự quyết cho các đầu việc mơ hồ/rủi ro được tách riêng ở mục `Tạm giữ`. |
+| **Counter-evidence** *(Dữ kiện đi ngược lại kỳ vọng ban đầu của nhóm)* | 1. **Kỳ vọng ở Option A bị thách thức**: Nhóm kỳ vọng bật `Kiểm tra AI` kèm `✕` đỏ là đủ giúp người dùng sửa hết cả 2 lỗi, nhưng thực tế người thử vẫn bấm `Xem trước & Gửi` khi Việc 3 còn `Chưa chốt` (`01:26`).<br>2. **Tín hiệu automation bias ở Option C**: Dù tester đánh giá Option C *"tiện lợi mà đạt độ chính xác cao"*, thực tế trong video người thao tác bấm `Gửi ngay (3)` sau 13 giây mà **không mở kiểm tra Việc 2** trong nhóm `Tự gửi & Nhắc` (nơi AI tự suy đoán công cụ `Code React`).<br>3. **Điểm vướng điều hướng ở Màn 3**: Nút chuyển lượt `Sang lượt 2 / 3` nằm cuối cột phải khiến tester khựng lại hỏi *"Thế là xong à?"* (`02:14–02:19`). |
 
 ---
 
 ## 2. Bóc tách 4 Tầng Tư Duy
 
 1. **OBSERVED (Quan sát khách quan thuần túy — thao tác & câu nói nguyên văn)**:
-   - 
+   - Tại Màn Intro (`00:00–00:13`), người thử đọc nhanh ~13 giây rồi bấm `Bắt đầu lượt 1 / 3`.
+   - Tại **Option A** (`00:30–02:20`): chủ động bấm `Kiểm tra AI` (`01:00`), sửa mốc nhắc (`T3 21:00`) và gõ `figma` cho Việc 2 (`01:20–01:24`), nhưng bấm `Xem trước & Gửi` khi Việc 3 vẫn còn `Chưa chốt` (`01:26`); có thử chuyển sang tab `Discord / Teams` xem trước lịch nhắc tự động (`02:00–02:08`), gửi xong (`02:09`) thì dừng hỏi *"Thế là xong à?"* (`02:14`) trước khi được chỉ nút `Sang lượt 2 / 3` (`02:20`).
+   - Tại **Option B** (`02:41–03:58`): bấm ngay 2 chip gợi ý (`Giao Khánh sau thi · Sáng T5` lúc `02:51` và `Code React thẳng + nối API` lúc `03:04`); sau thời điểm chuyển ghế thao tác (`03:06`), người ngồi tiếp hỏi *"Bây giờ làm gì, em hướng dẫn cho anh xem nào?"* và *"Ba cái option ở đâu?"*, sau đó kiểm tra dropdown mốc nhắc (`03:22`), bấm `Xem trước & Chốt gửi` (`03:36`), thử `Sao chép tin` (`03:51`) và gửi Email (`03:55`).
+   - Tại **Option C** (`04:16–04:34`): xử lý thẳng mục `03 Bộ test dữ liệu mẫu` đang `Tạm giữ` — chọn `Khánh` (`04:21`, hệ thống tự tắt `✕` đỏ sang `✓`), chỉnh lại mốc nhắc & deadline (`04:23–04:25`), bấm `Duyệt vào hàng gửi` (`04:26`) và `Gửi ngay (3)` (`04:29`) mà không mở xem lại Việc 2 trong hàng `Tự gửi & Nhắc`.
+   - Tại màn **So sánh & Chọn** (`04:35–05:05`): đọc đối chiếu cả 3 cột ~20 giây, bấm **`Chọn Option C`** (`04:58`) với lý do: **tiện lợi mà đạt độ chính xác cao**.
+
 2. **INTERPRETED (Diễn giải nguyên nhân nhận thức / kỳ vọng)**:
-   - 
+   - **Vì sao Option C được ưu tiên chọn**: Việc tách rõ 2 làn *Tự gửi & Nhắc* và *Tạm giữ* giúp người điều phối chỉ cần dồn sự chú ý vào đúng 1 điểm rủi ro cần chốt thay vì phải tự rà từng ô như Option A hay duyệt lại toàn bộ thẻ như Option B; phản hồi tự kiểm tra (`✕` → `✓`) ngay khi sửa giúp tăng cảm giác chắc chắn và chính xác.
+   - **Vì sao xảy ra bỏ sót ở cả Option A và Option C**: Ở Option A, cảnh báo bị động không kèm chốt chặn lúc bấm gửi khiến người dùng dễ rời khỏi màn hình khi còn đầu việc `Chưa chốt`. Ở Option C, nhãn *Tự gửi & Nhắc* tạo mức độ tin cậy mặc định cao khiến người dùng bỏ qua bước kiểm tra lại các trường AI suy đoán độ tin cậy trung bình (như `"Code React"` ở Việc 2).
+   - **Vì sao khựng ở Màn 3 Option A**: Sau khi bấm nút chính ở đầu trang để gửi, mắt người dùng quét quanh khu vực tiêu đề phía trên nên không chú ý ngay nút `Sang lượt 2 / 3` đặt ở cuối cột bên phải.
+
 3. **DECIDED — NEXT CHANGE (Đề xuất thay đổi cụ thể rút ra từ phiên này)**:
-   - 
+   - **Lấy kiến trúc phân luồng ngoại lệ của Option C làm hướng chính**, đồng thời **chặn hiện tượng *automation bias* đối với trường AI suy đoán trung bình**: chỉ đưa vào nhóm *Tự gửi & Nhắc* các đầu việc có độ tin cậy cao 100% bám đúng lời họp; mọi trường AI tự suy đoán (như công cụ `Code React` của Việc 2) phải gắn chip xác nhận 1 chạm nổi bật ngay trên danh sách (hoặc chuyển thẳng vào *Tạm giữ*) trước khi bấm `Gửi ngay`.
+   - Bổ sung cải tiến điều hướng nhỏ: đặt nút hành động bước tiếp theo trên Màn 3 ngay tại thanh tiêu đề đầu trang (cùng vùng mắt sau khi gửi).
+
 4. **STILL UNPROVEN (Điều vẫn chưa thể chứng minh chỉ từ phiên test này)**:
-   - 
+   - Phiên ghi hình trên lớp có sự chuyển giao giữa 2 người thao tác (`00:00–03:05` và `03:06–05:05`), nên trải nghiệm đối chiếu xuyên suốt cả 3 phương án A → B → C chưa hoàn toàn trọn vẹn trên duy nhất 1 người từ đầu tới cuối.
+   - Chưa quan sát được phản ứng thực tế khi tester cố tình xếp `Khánh` vào ngày thi `T4` trong Option C để kiểm chứng hiệu quả của hộp thoại chặn gửi trùng lịch.
+   - Kết quả mới dựa trên dữ liệu mô phỏng 3 đầu việc ngắn (*canned output*); chưa chứng minh được độ chính xác thực tế của AI trong cuộc họp dài phức tạp (5–10 đầu việc) có đủ cao để giữ trọn cảm giác *"tiện lợi mà đạt độ chính xác cao"* hay không.
