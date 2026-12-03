@@ -101,7 +101,7 @@ const CHOTHOP_DATA = {
       shortLabel: "Option B",
       owner: "Nguyễn Quang Hiệp",
       ctaContext: "Tạo bản nháp",
-      expectationTag: "Bản nháp · Chưa gửi",
+      expectationTag: "Bản nháp · Cùng sửa",
       annotation: {
         expect: "Đối chiếu 3 thẻ nháp với lời họp bên trái, nhận ra ô AI tự suy đoán 'Figma' ở Việc 2 và lịch thi T4 ở Việc 3, dùng chip hoặc gõ sửa rồi bấm 'Xem trước & Chốt gửi'. Nếu tự xếp Khánh vào mốc T4, thẻ chuyển đỏ 'Trùng lịch thi' (kiểm tra lại mỗi lần sửa) và màn xem trước nhắc lại, nhưng không chặn gửi.",
         watch: [
