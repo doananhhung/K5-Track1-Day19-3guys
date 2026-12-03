@@ -1305,7 +1305,7 @@
         </div>
 
         <div class="task-fields">
-          <div class="field field-span-2">
+          <div class="field">
             <label for="c-hold-owner-${task.id}">${ICONS.user} Chọn 1 người phụ trách</label>
             <select class="select ${!ownerReady || conflict ? "field-flag-conflict" : ""}" id="c-hold-owner-${task.id}" data-opt="c" data-task-id="${task.id}" data-field="owner">
               ${CHOTHOP_DATA.owners
@@ -1328,6 +1328,14 @@
                 .map((d) => `<option value="${escapeHtml(d)}" ${task.deadline === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
                 .join("")}
             </select>
+          </div>
+          <div class="field">
+            <label for="c-hold-dur-${task.id}">${ICONS.clock} Thời lượng</label>
+            <input class="input num" id="c-hold-dur-${task.id}" type="text" value="${escapeHtml(task.duration)}" placeholder="vd. 3h" data-opt="c" data-task-id="${task.id}" data-field="duration">
+          </div>
+          <div class="field field-span-2">
+            <label for="c-hold-spec-${task.id}">${ICONS.ai} Mô tả & công cụ</label>
+            <input class="input" id="c-hold-spec-${task.id}" type="text" value="${escapeHtml(task.spec)}" placeholder="Ghi rõ công cụ / đầu ra cụ thể..." data-opt="c" data-task-id="${task.id}" data-field="spec">
           </div>
         </div>
 
@@ -2715,6 +2723,17 @@
   });
 
   /* Field Edits Delegation */
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!el.dataset.opt || !el.dataset.taskId || !el.dataset.field) return;
+    if (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA") return;
+    if (el.dataset.opt !== "c") return;
+    const opt = state.opts.c;
+    const task = opt && opt.tasks.find((t) => t.id === el.dataset.taskId);
+    if (!task) return;
+    task[el.dataset.field] = el.value;
+  });
+
   document.addEventListener("change", (e) => {
     const el = e.target;
     if (el.id === "deleteAfterSendCheck") {
@@ -2727,6 +2746,11 @@
     const opt = state.opts[optKey];
     const task = opt.tasks.find((t) => t.id === el.dataset.taskId);
     if (!task) return;
+
+    if (optKey === "c" && (el.dataset.field === "spec" || el.dataset.field === "duration")) {
+      task[el.dataset.field] = el.value;
+      return;
+    }
 
     pushHistory(optKey);
     task[el.dataset.field] = el.value;
